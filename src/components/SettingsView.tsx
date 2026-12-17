@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Check, LogOut, RefreshCw, ShieldAlert, SlidersHorizontal } from 'lucide-react';
+import { Check, LogOut, RefreshCw, RotateCcw, ShieldAlert, SlidersHorizontal } from 'lucide-react';
+import { useConfirm } from './ConfirmSheet';
+import { forceRefreshApp } from '../utils/appRefresh';
 import type { AppThemeId } from '../types/health';
 import { PWAInstallButton } from './PWAControls';
 
@@ -76,6 +78,7 @@ export function SettingsView({
   onExitDemo,
 }: SettingsViewProps) {
   const [currencyInput, setCurrencyInput] = useState(currencySymbol);
+  const [confirm, confirmSheet] = useConfirm();
   const problem = collectionsMissing ? syncError || SCHEMA_MISSING_TEXT : !isOnline ? null : syncError;
   const allSaved = !isDemo && isOnline && !problem && pendingSyncCount === 0;
   const syncLine = isDemo
@@ -158,6 +161,33 @@ export function SettingsView({
             <RefreshCw className={`size-5 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" /> Sync now
           </button>
         )}
+      </section>
+
+      <section className={sectionClass} aria-labelledby="refresh-title">
+        {confirmSheet}
+        <h2 id="refresh-title" className="font-headline text-xl font-bold text-on-surface">App not working right?</h2>
+        <p className="text-base text-on-surface-variant">
+          If the app looks old, stays blank or keeps reloading, refresh it. This loads the newest version. Your entries stay safe, including any still waiting to sync.
+        </p>
+        <button
+          type="button"
+          className={rowButton}
+          onClick={async () => {
+            const ok = await confirm({
+              icon: <RotateCcw size={28} aria-hidden="true" />,
+              title: 'Refresh the app?',
+              message: 'MedPal will reload with the newest version. Nothing you entered is lost.',
+              confirmLabel: 'Refresh now',
+              cancelLabel: 'Not now',
+            });
+            if (ok) await forceRefreshApp();
+          }}
+        >
+          <RotateCcw className="size-5" aria-hidden="true" /> Refresh the app
+        </button>
+        <p className="text-sm text-on-surface-variant">
+          Can’t reach this screen? Open the app’s web address with <span className="font-mono">?refresh</span> on the end.
+        </p>
       </section>
 
       <section className={sectionClass} aria-labelledby="account-title">

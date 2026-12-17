@@ -1,7 +1,10 @@
 {
-  "name": "react-example",
+  "name": "medpal-logger",
+  "description": "Senior-friendly medication and health logging PWA with a PocketBase backend",
+  "license": "MIT",
+  "repository": "github:LifutiLabs/medpal-pwa",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",

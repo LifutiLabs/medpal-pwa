@@ -84,10 +84,22 @@ SpO₂ is blood-oxygen saturation, measured with a fingertip pulse oximeter (it 
    `VITE_PB_URL=https://pb.example.com`
 3. **Build & Deploy:** Build with `pnpm build` and serve `dist` over HTTPS.
 
+## If the app gets stuck
+
+Settings → **Refresh the app** removes the offline copy and loads the newest version; entries on the device (including unsynced ones) are kept. If Settings can't be reached, open the app's address with `?refresh` on the end (e.g. `https://your-app.example.com/?refresh`). If the page reloads 4 or more times in 20 seconds, the app pauses its automatic updater for that tab so it stays usable.
+
 ## Local Development
 
 `pnpm install && pnpm dev`
 
+## Medical disclaimer
+
+MedPal is a personal logging and reminder tool. It is not a medical device, does not diagnose or treat any condition, and is not a substitute for advice from a doctor, nurse or pharmacist. In an emergency, contact your local emergency services.
+
+## Privacy
+
+No real health data belongs in this repository. Real medicines, readings and photos live only in your own PocketBase instance. Built-in sample data is made up.
+
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE).
