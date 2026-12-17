@@ -246,7 +246,6 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
     );
     return {
       kind,
-      label: kind === 'bp' ? 'Pressure' : kind === 'sugar' ? 'Sugar' : 'Weight',
       fullLabel: kind === 'bp' ? 'Blood pressure' : kind === 'sugar' ? 'Blood sugar' : 'Weight',
       icon: kind === 'bp' ? HeartPulse : kind === 'sugar' ? Droplets : Scale,
       time: r?.timestamp.slice(11, 16),
@@ -505,18 +504,25 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
     <div className="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col bg-chat-wallpaper">
       {/* Conversation */}
       <div className="no-print grid shrink-0 grid-cols-3 gap-2 border-b border-outline-variant/60 bg-surface-container-low px-3 py-2 sm:px-8" role="list" aria-label="Logged today">
-        {todayDone.map(({ kind, label, fullLabel, icon: Icon, time }) => (
+        {todayDone.map(({ kind, fullLabel, icon: Icon, time }) => (
           <span
             key={kind}
             role="listitem"
+            title={fullLabel}
             aria-label={time ? `${fullLabel}: logged today at ${time}` : `${fullLabel}: not yet today`}
-            className={`flex min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-sm ${
+            className={`flex min-h-[40px] min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-base ${
               time ? 'bg-primary-container font-semibold text-on-primary-container' : 'border border-outline-variant text-on-surface-variant'
             }`}
           >
-            {time ? <CircleCheck size={16} className="shrink-0" aria-hidden="true" /> : <Icon size={16} className="shrink-0" aria-hidden="true" />}
-            <span className="truncate">{label}</span>
-            {time && <span className="hidden font-normal tabular-nums min-[400px]:inline">{time}</span>}
+            <Icon size={20} className="shrink-0" aria-hidden="true" />
+            {time ? (
+              <>
+                <span className="font-semibold tabular-nums">{time}</span>
+                <CircleCheck size={16} className="shrink-0" aria-hidden="true" />
+              </>
+            ) : (
+              <span aria-hidden="true">–</span>
+            )}
           </span>
         ))}
       </div>
