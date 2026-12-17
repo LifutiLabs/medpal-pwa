@@ -9,9 +9,8 @@ import {
   Scale,
   SquarePen,
   ShoppingBag,
-  Moon,
-  Sun,
-  Sunrise,
+  Hourglass,
+  Utensils,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { NewPurchaseInput, NewReadingInput } from '../hooks/useCareData';
@@ -28,18 +27,12 @@ import { formatCost, getCurrencySymbol } from '../utils/currency';
 import { isDemoId } from '../data/demoData';
 import { MedThumb } from './MedThumb';
 
-/** When the sugar was checked. Lunch and dinner both count as "after a meal" for targets. */
-type SugarMoment = 'breakfast' | 'lunch' | 'dinner';
-const SUGAR_MOMENTS: { id: SugarMoment; label: string; context: GlucoseContext; contextLabel: string; icon: typeof Sunrise }[] = [
-  { id: 'breakfast', label: 'Before breakfast', context: 'fasting', contextLabel: 'Morning before breakfast', icon: Sunrise },
-  { id: 'lunch', label: 'After lunch', context: 'post-meal', contextLabel: 'Midday after lunch', icon: Sun },
-  { id: 'dinner', label: 'After dinner', context: 'post-meal', contextLabel: 'Evening after dinner', icon: Moon },
+/** When the sugar was checked: before a meal (fasting target) or after one. */
+type SugarMoment = 'before' | 'after';
+const SUGAR_MOMENTS: { id: SugarMoment; label: string; context: GlucoseContext; contextLabel: string; icon: typeof Utensils }[] = [
+  { id: 'before', label: 'Before a meal', context: 'fasting', contextLabel: 'Before a meal', icon: Hourglass },
+  { id: 'after', label: 'After a meal', context: 'post-meal', contextLabel: 'After a meal', icon: Utensils },
 ];
-/** The likely moment for the current time, so it can be offered first. */
-function suggestedMoment(hm: string): SugarMoment {
-  const h = Number(hm.slice(0, 2));
-  return h < 11 ? 'breakfast' : h < 17 ? 'lunch' : 'dinner';
-}
 
 type ActiveFlow =
   | { type: 'idle' }
@@ -610,21 +603,13 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
 
         {flow.type === 'sugar-context' && (
           <div className="flex flex-col gap-2">
-            <div className="grid grid-cols-3 gap-2" role="group" aria-label="When did you check?">
-              {SUGAR_MOMENTS.map(({ id, label, icon: Icon }) => {
-                const likely = id === suggestedMoment(catClock.hm);
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => chooseSugarMoment(id)}
-                    className={`${likely ? chipSolid : chip} min-h-[84px] flex-col gap-1 px-1.5 text-base leading-tight`}
-                  >
-                    <Icon size={24} className="shrink-0" aria-hidden="true" />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label="When did you check?">
+              {SUGAR_MOMENTS.map(({ id, label, icon: Icon }) => (
+                <button key={id} type="button" onClick={() => chooseSugarMoment(id)} className={`${chip} min-h-[96px] flex-col gap-1.5 text-lg`}>
+                  <Icon size={32} className="shrink-0" aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              ))}
             </div>
             <button type="button" className={cancelChip} onClick={() => resetToIdle(true)}>Cancel</button>
           </div>

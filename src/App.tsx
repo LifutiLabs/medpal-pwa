@@ -126,7 +126,7 @@ export default function App() {
       sum.bp && `Blood pressure: average ${sum.bp.avgSys}/${sum.bp.avgDia} mmHg (${sum.bp.count} readings, ${sum.bp.inTarget} in target). Latest ${lastBp!.systolic}/${lastBp!.diastolic}, ${formatReadableDateTime(lastBp!.timestamp)}`,
       sum.sugar &&
         `Blood sugar: ${[
-          sum.sugar.fastingAvg !== null && `before breakfast avg ${sum.sugar.fastingAvg.toFixed(1)}`,
+          sum.sugar.fastingAvg !== null && `before meals avg ${sum.sugar.fastingAvg.toFixed(1)}`,
           sum.sugar.postMealAvg !== null && `after meals avg ${sum.sugar.postMealAvg.toFixed(1)}`,
         ].filter(Boolean).join(', ')} mmol/L (${sum.sugar.count} readings, ${sum.sugar.inTarget} in target). Latest ${lastSugar!.glucoseMmol!.toFixed(1)}, ${formatReadableDateTime(lastSugar!.timestamp)}`,
       sum.weight && `Weight: ${sum.weight.latest.toFixed(1)} kg${sum.weight.change !== null && Math.abs(sum.weight.change) >= 0.1 ? ` (${sum.weight.change > 0 ? '+' : ''}${sum.weight.change.toFixed(1)} kg this week)` : ''}`,

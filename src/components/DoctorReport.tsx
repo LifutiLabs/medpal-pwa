@@ -52,7 +52,7 @@ export function DoctorReport({ state }: { state: CareCompanionState }) {
               <tr>
                 <td>Blood sugar</td>
                 <td>
-                  {[sum.sugar.fastingAvg !== null && `${sum.sugar.fastingAvg.toFixed(1)} before breakfast`, sum.sugar.postMealAvg !== null && `${sum.sugar.postMealAvg.toFixed(1)} after meals`]
+                  {[sum.sugar.fastingAvg !== null && `${sum.sugar.fastingAvg.toFixed(1)} before meals`, sum.sugar.postMealAvg !== null && `${sum.sugar.postMealAvg.toFixed(1)} after meals`]
                     .filter(Boolean)
                     .join(' · ')}{' '}
                   mmol/L
@@ -128,7 +128,7 @@ export function DoctorReport({ state }: { state: CareCompanionState }) {
                 <td>{r.timestamp.slice(11, 16)}</td>
                 <td>{r.systolic !== undefined && r.diastolic !== undefined ? `${r.systolic}/${r.diastolic}` : ''}</td>
                 <td>
-                  {r.glucoseMmol !== undefined ? `${r.glucoseMmol.toFixed(1)} ${(r.glucoseContext ?? 'fasting') === 'fasting' ? '(before breakfast)' : '(after meal)'}` : ''}
+                  {r.glucoseMmol !== undefined ? `${r.glucoseMmol.toFixed(1)} ${(r.glucoseContext ?? 'fasting') === 'fasting' ? '(before a meal)' : '(after a meal)'}` : ''}
                 </td>
                 <td>{r.weightKg !== undefined ? `${r.weightKg.toFixed(1)} kg` : ''}</td>
               </tr>

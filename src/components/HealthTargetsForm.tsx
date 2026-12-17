@@ -55,7 +55,7 @@ export function HealthTargetsForm({ state, onSetHealthTargets }: { state: CareCo
           <fieldset className="flex flex-col gap-2">
             <legend className="text-[16px] font-semibold text-on-surface">Blood sugar (mmol/L)</legend>
             <div className="grid grid-cols-2 gap-3">
-              <label className={labelClass}>Fasting max<input type="number" inputMode="decimal" step="0.1" min="5" max="12" value={fastingMax} onChange={(e) => setFastingMax(e.target.value)} className={inputClass} /></label>
+              <label className={labelClass}>Before-meal max<input type="number" inputMode="decimal" step="0.1" min="5" max="12" value={fastingMax} onChange={(e) => setFastingMax(e.target.value)} className={inputClass} /></label>
               <label className={labelClass}>Post-meal max<input type="number" inputMode="decimal" step="0.1" min="5" max="14" value={postMealMax} onChange={(e) => setPostMealMax(e.target.value)} className={inputClass} /></label>
             </div>
           </fieldset>

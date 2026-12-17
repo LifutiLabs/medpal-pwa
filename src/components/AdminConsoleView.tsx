@@ -289,7 +289,7 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               ['Avg blood pressure', avgSys !== null && avgDia !== null ? `${Math.round(avgSys)}/${Math.round(avgDia)}` : '—', 'mmHg · 30 days'],
-              ['Avg fasting sugar', avgFasting !== null ? avgFasting.toFixed(1) : '—', 'mmol/L · 30 days'],
+              ['Avg before-meal sugar', avgFasting !== null ? avgFasting.toFixed(1) : '—', 'mmol/L · 30 days'],
               ['Avg after-meal sugar', avgPostMeal !== null ? avgPostMeal.toFixed(1) : '—', 'mmol/L · 30 days'],
               ['Latest weight', latestWeight !== undefined ? latestWeight.toFixed(1) : '—', 'kg'],
             ].map(([title, value, unit]) => (

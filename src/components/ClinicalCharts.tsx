@@ -244,7 +244,7 @@ export const ClinicalCharts: React.FC<ClinicalChartsProps> = ({ readings, target
       {/* CHART 2: Blood glucose fasting vs post-meal */}
       <ChartCard
         title="Blood Sugar Trend (mmol/L)"
-        subtitle={`Before breakfast (4.0–${fastingMax.toFixed(1)}) and after a meal (4.0–${postMealMax.toFixed(1)})`}
+        subtitle={`Before a meal (4.0–${fastingMax.toFixed(1)}) and after a meal (4.0–${postMealMax.toFixed(1)})`}
         pointCount={glucoseData.length}
         empty={glucoseData.length === 0}
         emptyLabel="Log a blood sugar reading to see the clinical trend chart."
@@ -252,7 +252,7 @@ export const ClinicalCharts: React.FC<ClinicalChartsProps> = ({ readings, target
           <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
             <span className="inline-flex items-center gap-2 text-on-surface">
               <span className="h-3.5 w-3.5 rounded-full" style={{ background: PRIMARY }} />
-              Before breakfast
+              Before a meal
             </span>
             <span className="inline-flex items-center gap-2 text-warning">
               <span className="h-3.5 w-3.5 rounded-full bg-warning" />
@@ -275,7 +275,7 @@ export const ClinicalCharts: React.FC<ClinicalChartsProps> = ({ readings, target
             stroke={PRIMARY}
             strokeDasharray="5 4"
             strokeWidth={1.5}
-            label={{ value: `Fasting Max ${fastingMax.toFixed(1)}`, position: 'insideTopRight', fill: PRIMARY_DEEP, fontSize: 12, fontWeight: 600 }}
+            label={{ value: `Before-meal max ${fastingMax.toFixed(1)}`, position: 'insideTopRight', fill: PRIMARY_DEEP, fontSize: 12, fontWeight: 600 }}
           />
           <ReferenceLine
             y={postMealMax}
@@ -291,7 +291,7 @@ export const ClinicalCharts: React.FC<ClinicalChartsProps> = ({ readings, target
               if (!active || !payload?.length) return null;
               const p = payload[0].payload as (typeof glucoseData)[number];
               const val = p.fastingMmol ?? p.postMealMmol;
-              const kind = p.fastingMmol !== null ? 'Before breakfast' : 'After a meal';
+              const kind = p.fastingMmol !== null ? 'Before a meal' : 'After a meal';
               return (
                 <div className="rounded-xl border border-outline-variant bg-surface p-3 text-base text-on-surface shadow-md">
                   <p className="font-semibold">{p.fullTime}</p>
@@ -302,7 +302,7 @@ export const ClinicalCharts: React.FC<ClinicalChartsProps> = ({ readings, target
             }}
           />
 
-          <Line type="monotone" dataKey="fastingMmol" name="Before breakfast" stroke={PRIMARY} strokeWidth={2.5} connectNulls dot={{ r: 6, fill: PRIMARY, stroke: 'var(--color-surface)', strokeWidth: 2 }} activeDot={{ r: 8 }} isAnimationActive={false} />
+          <Line type="monotone" dataKey="fastingMmol" name="Before a meal" stroke={PRIMARY} strokeWidth={2.5} connectNulls dot={{ r: 6, fill: PRIMARY, stroke: 'var(--color-surface)', strokeWidth: 2 }} activeDot={{ r: 8 }} isAnimationActive={false} />
           <Line type="monotone" dataKey="postMealMmol" name="After a meal" stroke="var(--color-warning)" strokeWidth={2.5} connectNulls dot={{ r: 6, fill: 'var(--color-warning)', stroke: 'var(--color-surface)', strokeWidth: 2 }} activeDot={{ r: 8 }} isAnimationActive={false} />
         </ComposedChart>
       </ChartCard>

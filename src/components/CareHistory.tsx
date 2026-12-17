@@ -144,7 +144,7 @@ export function VitalsHistory({
           <span className="font-mono text-lg font-bold tabular-nums">{r.glucoseMmol!.toFixed(1)}</span>
           <Pill tone={e.inTarget ? 'success' : 'warning'}>{e.inTarget ? 'In target' : r.glucoseMmol! < 4 ? 'Low' : 'High'}</Pill>
         </div>
-        <span className="text-xs text-on-surface-variant">{ctx === 'fasting' ? 'Before breakfast' : 'After a meal'}</span>
+        <span className="text-xs text-on-surface-variant">{ctx === 'fasting' ? 'Before a meal' : 'After a meal'}</span>
       </div>
     );
   };
