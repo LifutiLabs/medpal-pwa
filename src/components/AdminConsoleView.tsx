@@ -34,6 +34,8 @@ interface AdminConsoleViewProps {
   demoDataEnabled: boolean;
   onToggleDemoData: (on: boolean) => void;
   viewerEditUntil: string | null;
+  currencySymbol: string;
+  onSetCurrencySymbol: (symbol: string) => void;
   onViewerEditUntilChange: (until: string | null) => void;
   isAuthenticated: boolean;
   onUpdateStock: (itemId: string, newCount: number) => void;
@@ -72,6 +74,8 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
   demoDataEnabled,
   onToggleDemoData,
   viewerEditUntil,
+  currencySymbol,
+  onSetCurrencySymbol,
   onViewerEditUntilChange,
   isAuthenticated,
   onUpdateStock,
@@ -342,6 +346,8 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
 
           <HealthTargetsForm state={state} onSetHealthTargets={onSetHealthTargets} />
 
+          <CurrencyCard symbol={currencySymbol} onSave={onSetCurrencySymbol} />
+
           <div className={card}>
             <h2 className={h2}>Download your data</h2>
             <p className="text-base text-on-surface-variant">
@@ -446,5 +452,36 @@ function ViewerAccessCard({ until, onChange, available }: { until: string | null
         </div>
       )}
     </div>
+  );
+}
+
+function CurrencyCard({ symbol, onSave }: { symbol: string; onSave: (s: string) => void }) {
+  const [value, setValue] = useState(symbol);
+  return (
+    <form
+      className="flex flex-col gap-3 rounded-2xl border border-outline-variant bg-surface p-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave(value);
+      }}
+    >
+      <div>
+        <h2 className="font-headline text-xl font-bold text-on-surface">Currency</h2>
+        <p className="mt-1 text-base text-on-surface-variant">The symbol on medicine prices, for everyone. K for kwacha by default.</p>
+      </div>
+      <div className="flex items-center gap-2">
+        <input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          maxLength={4}
+          aria-label="Currency symbol"
+          className="min-h-[56px] w-24 rounded-xl border border-outline bg-surface px-3 text-center text-xl font-bold text-on-surface"
+        />
+        <span className="min-w-0 flex-1 truncate font-mono text-lg text-on-surface-variant" aria-hidden="true">{value.trim()}240.00</span>
+        <button type="submit" disabled={!value.trim() || value.trim() === symbol} className="min-h-[56px] rounded-xl bg-primary px-5 text-base font-semibold text-on-primary disabled:opacity-40">
+          Save
+        </button>
+      </div>
+    </form>
   );
 }

@@ -3,7 +3,6 @@ import { ArrowLeft, HeartPulse, History, MessageCircle, Settings as SettingsIcon
 import { useConfirm } from './components/ConfirmSheet';
 import { summarisePeriod } from './utils/reports';
 import { refreshEverything } from './utils/appRefresh';
-import { getCurrencySymbol, setCurrencySymbol } from './utils/currency';
 import { Toaster, toast } from 'sonner';
 import { AdminConsoleView } from './components/AdminConsoleView';
 import { ChatAssistantView } from './components/ChatAssistantView';
@@ -32,8 +31,6 @@ export default function App() {
   const mainRef = useRef<HTMLElement>(null);
   const [lastMain, setLastMain] = useState<'chat' | 'stats'>('chat');
   const [confirm, confirmSheet] = useConfirm();
-  // Kept in App state so every screen re-renders with the new symbol.
-  const [currency, setCurrency] = useState(getCurrencySymbol);
   const [textSize, setTextSize] = useState<TextSize>(() => {
     const saved = typeof window !== 'undefined' ? window.localStorage.getItem('medpal-text-size') : null;
     return saved === 'large' || saved === 'xlarge' ? saved : 'normal';
@@ -49,7 +46,7 @@ export default function App() {
   }, [textSize]);
 
   const {
-    state, realState, demoDataEnabled, setDemoDataEnabled, canLog, viewerEditUntil, setViewerEditUntil, theme, setTheme, isAuthenticated, userRole, userDisplayName, greetingName, isSyncing, lastSyncedAt, syncError,
+    state, realState, demoDataEnabled, setDemoDataEnabled, canLog, viewerEditUntil, setViewerEditUntil, currencySymbol, setSharedCurrency, theme, setTheme, isAuthenticated, userRole, userDisplayName, greetingName, isSyncing, lastSyncedAt, syncError,
     collectionsMissing, pendingSyncCount, activeChat, setActiveChat, chatArchives, archiveAndClearChat, deleteChatArchive,
     login, logout, setPreferredName, setHealthTargets, syncFromPocketBase, flushSyncQueue, addHealthReading, deleteReading,
     logPurchase, updateStockCount, updateMedicationSchedule, addMedication,
@@ -242,11 +239,6 @@ export default function App() {
               setPreferredName(name);
               toast.success(name.trim() ? `I’ll greet you as ${name.trim()}` : 'Greeting name removed');
             }}
-            currencySymbol={currency}
-            onSetCurrencySymbol={(next) => {
-              setCurrency(setCurrencySymbol(next));
-              toast.success('Currency updated');
-            }}
             userDisplayName={userDisplayName}
             isAuthenticated={isAuthenticated}
             isDemo={isDemo}
@@ -272,6 +264,7 @@ export default function App() {
           <AdminConsoleView
             state={state} realState={realState} demoDataEnabled={demoDataEnabled} onToggleDemoData={setDemoDataEnabled}
             viewerEditUntil={viewerEditUntil} onViewerEditUntilChange={setViewerEditUntil}
+            currencySymbol={currencySymbol} onSetCurrencySymbol={(next) => { setSharedCurrency(next); toast.success('Currency updated for everyone'); }}
             isAuthenticated={isAuthenticated}
             onUpdateStock={updateStockCount} onUpdateMedicationSchedule={updateMedicationSchedule}
             onAddMedication={addMedication} onDeleteReading={deleteReading}

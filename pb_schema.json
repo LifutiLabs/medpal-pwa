@@ -99,6 +99,16 @@
         "max": 200
       },
       {
+        "id": "as_currency_symbol",
+        "name": "currency_symbol",
+        "type": "text",
+        "required": false,
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "max": 4
+      },
+      {
         "id": "as_created",
         "name": "created",
         "type": "autodate",

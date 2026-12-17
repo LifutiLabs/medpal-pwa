@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import { EMPTY_CARE_DATA, INITIAL_CARE_DATA as SAMPLE_CARE_DATA } from '../data/initialData';
 import { buildDemoData } from '../data/demoData';
+import { getCurrencySymbol, setCurrencySymbol } from '../utils/currency';
 import {
   POCKETBASE_URL,
   PocketBaseSchemaError,
@@ -398,15 +399,16 @@ export function useCareData() {
           purchases,
           ...(medChanges ? { medChanges } : {}),
           // Targets and patient details come from the server, the same on every phone.
-          ...(shared
+          ...(shared && shared.bpSystolic && shared.bpDiastolic && shared.fastingMax && shared.postMealMax
             ? {
                 bpTarget: { systolic: shared.bpSystolic, diastolic: shared.bpDiastolic },
                 glucoseTargets: { ...prev.glucoseTargets, fastingMax: shared.fastingMax, postMealMax: shared.postMealMax },
                 weightTargetKg: shared.weightGoal,
-                ...(shared.patientName !== undefined ? { patientName: shared.patientName || prev.patientName } : {}),
-                ...(shared.clinicInfo !== undefined ? { clinicInfo: shared.clinicInfo } : {}),
               }
             : {}),
+          ...(shared?.patientName ? { patientName: shared.patientName } : {}),
+          ...(shared?.clinicInfo !== undefined ? { clinicInfo: shared.clinicInfo } : {}),
+          ...(shared?.currencySymbol ? { currencySymbol: setCurrencySymbol(shared.currencySymbol) } : {}),
         }));
         setLastSyncedAt(new Date().toISOString());
         setCollectionsMissing(false);
@@ -650,6 +652,16 @@ export function useCareData() {
           weightGoal: targets.weightTargetKg,
         } satisfies SharedSettings,
       });
+    },
+    [enqueueSync]
+  );
+
+  /** Admin: currency symbol shared by every phone (saved on the server, queued if offline). */
+  const setSharedCurrency = useCallback(
+    (symbol: string) => {
+      const clean = setCurrencySymbol(symbol);
+      setState((prev) => ({ ...prev, currencySymbol: clean }));
+      enqueueSync({ type: 'save_settings', payload: { currencySymbol: clean } satisfies SharedSettings });
     },
     [enqueueSync]
   );
@@ -1006,6 +1018,8 @@ export function useCareData() {
     logout,
     setPreferredName,
     setHealthTargets,
+    setSharedCurrency,
+    currencySymbol: state.currencySymbol ?? getCurrencySymbol(),
     syncFromPocketBase,
     flushSyncQueue,
     seedPocketBase,

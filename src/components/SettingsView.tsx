@@ -24,8 +24,6 @@ interface SettingsViewProps {
   onSelectTextSize: (size: TextSize) => void;
   greetingName: string;
   onSetGreetingName: (name: string) => void;
-  currencySymbol: string;
-  onSetCurrencySymbol: (symbol: string) => void;
   userDisplayName: string;
   isAuthenticated: boolean;
   isDemo: boolean;
@@ -61,8 +59,6 @@ export function SettingsView({
   onSelectTextSize,
   greetingName,
   onSetGreetingName,
-  currencySymbol,
-  onSetCurrencySymbol,
   userDisplayName,
   isAuthenticated,
   isDemo,
@@ -78,7 +74,6 @@ export function SettingsView({
   onLogout,
   onExitDemo,
 }: SettingsViewProps) {
-  const [currencyInput, setCurrencyInput] = useState(currencySymbol);
   const [nameInput, setNameInput] = useState(greetingName);
   const problem = collectionsMissing ? syncError || SCHEMA_MISSING_TEXT : !isOnline ? null : syncError;
   const allSaved = !isDemo && isOnline && !problem && pendingSyncCount === 0;
@@ -139,28 +134,6 @@ export function SettingsView({
             className="min-h-[56px] min-w-0 flex-1 rounded-xl border border-outline bg-surface px-3 text-lg text-on-surface"
           />
           <button type="submit" disabled={nameInput.trim() === greetingName} className="min-h-[56px] rounded-xl bg-primary px-5 text-base font-semibold text-on-primary disabled:opacity-40">Save</button>
-        </form>
-      </section>
-
-      <section className={sectionClass} aria-labelledby="currency-title">
-        <h2 id="currency-title" className="font-headline text-xl font-bold text-on-surface">Currency</h2>
-        <p className="text-base text-on-surface-variant">The symbol shown on medicine prices, like K for kwacha.</p>
-        <form
-          className="flex items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSetCurrencySymbol(currencyInput);
-          }}
-        >
-          <input
-            value={currencyInput}
-            onChange={(e) => setCurrencyInput(e.target.value)}
-            maxLength={4}
-            aria-label="Currency symbol"
-            className="min-h-[56px] w-24 rounded-xl border border-outline bg-surface px-3 text-center text-xl font-bold text-on-surface"
-          />
-          <span className="flex-1 font-mono text-lg text-on-surface-variant" aria-hidden="true">{currencyInput.trim()}240.00</span>
-          <button type="submit" disabled={currencyInput.trim() === currencySymbol} className="min-h-[56px] rounded-xl bg-primary px-5 text-base font-semibold text-on-primary disabled:opacity-40">Save</button>
         </form>
       </section>
 

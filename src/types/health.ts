@@ -139,4 +139,6 @@ export interface CareCompanionState {
   readings: HealthReading[];
   purchases: PurchaseRecord[];
   medChanges?: MedicationChange[];
+  /** Shared by every phone (Caregiver admin → Setup). Default K. */
+  currencySymbol?: string;
 }

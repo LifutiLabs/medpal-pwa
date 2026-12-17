@@ -500,13 +500,15 @@ export function viewerCanEditNow(): boolean {
 
 /** Care settings shared by every phone (Caregiver admin → Setup). */
 export interface SharedSettings {
-  bpSystolic: number;
-  bpDiastolic: number;
-  fastingMax: number;
-  postMealMax: number;
+  /** Doctor's targets: saved together, applied only when all four are present. */
+  bpSystolic?: number;
+  bpDiastolic?: number;
+  fastingMax?: number;
+  postMealMax?: number;
   weightGoal?: number;
   patientName?: string;
   clinicInfo?: string;
+  currencySymbol?: string;
 }
 
 /**
@@ -521,18 +523,19 @@ export async function fetchAppSettings(): Promise<{ viewerEditUntil: string | nu
     const until = String(r.viewer_edit_until || '');
     viewerEditUntilMs = until ? Date.parse(until.replace(' ', 'T')) || 0 : 0;
     const n = (k: string) => (typeof r[k] === 'number' && (r[k] as number) > 0 ? (r[k] as number) : undefined);
-    const shared: SharedSettings | null =
-      n('bp_systolic') && n('bp_diastolic') && n('fasting_max') && n('post_meal_max')
-        ? {
-            bpSystolic: n('bp_systolic')!,
-            bpDiastolic: n('bp_diastolic')!,
-            fastingMax: n('fasting_max')!,
-            postMealMax: n('post_meal_max')!,
-            weightGoal: n('weight_goal'),
-            patientName: typeof r.patient_name === 'string' ? r.patient_name : undefined,
-            clinicInfo: typeof r.clinic_info === 'string' ? r.clinic_info : undefined,
-          }
-        : null;
+    const shared: SharedSettings | null = rows.items[0]
+      ? {
+          bpSystolic: n('bp_systolic'),
+          bpDiastolic: n('bp_diastolic'),
+          fastingMax: n('fasting_max'),
+          postMealMax: n('post_meal_max'),
+          weightGoal: n('weight_goal'),
+          patientName: typeof r.patient_name === 'string' ? r.patient_name : undefined,
+          clinicInfo: typeof r.clinic_info === 'string' ? r.clinic_info : undefined,
+          // Empty means "not set yet" (keep the default K).
+          currencySymbol: typeof r.currency_symbol === 'string' && r.currency_symbol.trim() ? r.currency_symbol : undefined,
+        }
+      : null;
     return { viewerEditUntil: until || null, shared };
   } catch {
     viewerEditUntilMs = 0;
@@ -547,16 +550,18 @@ export async function fetchViewerEditUntil(): Promise<string | null> {
 
 /** Admin only (enforced by the collection rules). */
 export async function saveSharedSettings(settings: SharedSettings): Promise<void> {
-  const payload: Record<string, unknown> = {
-    bp_systolic: settings.bpSystolic,
-    bp_diastolic: settings.bpDiastolic,
-    fasting_max: settings.fastingMax,
-    post_meal_max: settings.postMealMax,
-    weight_goal: settings.weightGoal ?? 0,
-    updated_by: getCareSession()?.name ?? '',
-  };
+  // Only the settings passed in are written, so saving one never resets another.
+  const payload: Record<string, unknown> = { updated_by: getCareSession()?.name ?? '' };
+  if (settings.bpSystolic !== undefined) {
+    payload.bp_systolic = settings.bpSystolic;
+    payload.bp_diastolic = settings.bpDiastolic;
+    payload.fasting_max = settings.fastingMax;
+    payload.post_meal_max = settings.postMealMax;
+    payload.weight_goal = settings.weightGoal ?? 0;
+  }
   if (settings.patientName !== undefined) payload.patient_name = settings.patientName;
   if (settings.clinicInfo !== undefined) payload.clinic_info = settings.clinicInfo;
+  if (settings.currencySymbol !== undefined) payload.currency_symbol = settings.currencySymbol;
   const rows = await pb.collection('app_settings').getList(1, 1, { sort: '-updated' });
   if (rows.items[0]) await pb.collection('app_settings').update(rows.items[0].id, payload);
   else await pb.collection('app_settings').create(payload);
