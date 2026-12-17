@@ -73,6 +73,16 @@ function cleanDecimal(raw: string, maxDecimals: number): string {
   return v.slice(0, 7);
 }
 
+/**
+ * The keyboard's Enter/✓ key saves, so nobody has to reach the Save button behind
+ * the keyboard. (A disabled Save button would otherwise block Enter entirely.)
+ */
+function submitOnEnter(e: React.KeyboardEvent<HTMLInputElement>) {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  e.currentTarget.form?.requestSubmit();
+}
+
 /** Digits only. */
 function cleanInt(raw: string, maxLength: number): string {
   return raw.replace(/[^0-9]/g, '').slice(0, maxLength);
@@ -578,6 +588,7 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
                       aria-label={isSugar ? 'Blood sugar in mmol/L' : 'Weight in kilograms'}
                       value={raw}
                       onChange={(e) => (isSugar ? setSugarInput(cleanDecimal(e.target.value, 1)) : setWeightInput(cleanDecimal(e.target.value, 1)))}
+                      onKeyDown={submitOnEnter}
                       placeholder={isSugar ? '6.0' : lastWeight ? lastWeight.toFixed(1) : '72.0'}
                       className="min-h-[60px] w-full min-w-0 bg-transparent text-center font-mono text-3xl font-bold text-on-surface tabular-nums focus:outline-none"
                     />
@@ -653,6 +664,7 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
                   placeholder="80"
                   value={diaInput}
                   onChange={(e) => setDiaInput(cleanInt(e.target.value, 3))}
+                  onKeyDown={submitOnEnter}
                   className={fieldClass}
                 />
               </label>
@@ -692,7 +704,7 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
             className="flex flex-col gap-3"
           >
             <StepHeader title="How many in the pack?" />
-            <input ref={valueInputRef} type="text" inputMode="numeric" pattern="[0-9]*" enterKeyHint="next" autoComplete="off" required placeholder="0" aria-label="Pack quantity" value={customQtyInput} onChange={(e) => setCustomQtyInput(cleanInt(e.target.value, 4))} className={fieldClass} />
+            <input ref={valueInputRef} type="text" inputMode="numeric" pattern="[0-9]*" enterKeyHint="next" autoComplete="off" required placeholder="0" aria-label="Pack quantity" value={customQtyInput} onChange={(e) => setCustomQtyInput(cleanInt(e.target.value, 4))} onKeyDown={submitOnEnter} className={fieldClass} />
             <button type="submit" disabled={!(Number(customQtyInput) > 0)} className={`${saveBtn} disabled:opacity-40`}>
               {Number(customQtyInput) > 0 ? `Next · ${Number(customQtyInput)} in the pack` : 'Next'}
             </button>
@@ -710,7 +722,7 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
             <StepHeader title="How much did it cost?" />
             <div className="flex items-center gap-3 rounded-2xl border-2 border-primary bg-surface px-4">
               {getCurrencySymbol() && <span className="text-xl font-semibold text-primary" aria-hidden="true">{getCurrencySymbol()}</span>}
-              <input ref={valueInputRef} id="purchase-cost" aria-label="Cost" type="text" inputMode="decimal" enterKeyHint="done" autoComplete="off" placeholder="0.00" value={costInput} onChange={(e) => setCostInput(cleanDecimal(e.target.value, 2))} className="min-h-[56px] w-full bg-transparent font-mono text-2xl font-bold text-on-surface tabular-nums focus:outline-none" />
+              <input ref={valueInputRef} id="purchase-cost" aria-label="Cost" type="text" inputMode="decimal" enterKeyHint="done" autoComplete="off" placeholder="0.00" value={costInput} onChange={(e) => setCostInput(cleanDecimal(e.target.value, 2))} onKeyDown={submitOnEnter} className="min-h-[56px] w-full bg-transparent font-mono text-2xl font-bold text-on-surface tabular-nums focus:outline-none" />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => handleFinishPurchase(true)} className={chip}>Skip</button>
