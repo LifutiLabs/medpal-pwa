@@ -207,7 +207,7 @@ export default function App() {
       <main
         ref={mainRef}
         aria-label={navItems.find((n) => n.id === navHighlight)?.label ?? 'MedPal Logger'}
-        className={`min-h-0 min-w-0 flex-1 ${activeScreen === 'chat' ? 'overflow-hidden' : 'overflow-y-auto'}`}
+        className={`min-h-0 min-w-0 flex-1 ${activeScreen === 'chat' ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'}`}
       >
         {canChat && (
           <div className="h-full" hidden={activeScreen !== 'chat'}>

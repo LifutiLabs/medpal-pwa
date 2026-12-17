@@ -4,6 +4,7 @@ import type { HealthReading, InventoryItem, PurchaseRecord } from '../types/heal
 import { evaluateBloodGlucose, evaluateBloodPressure, formatQuantity, formatReadableDate, getCatNowInfo } from '../utils/clinical';
 import { formatCost } from '../utils/currency';
 import { MedThumb } from './MedThumb';
+import { isDemoId } from '../data/demoData';
 
 /*
  * Record tables built for phones first:
@@ -66,7 +67,7 @@ function FilterChips<T extends string>({ options, value, onChange, label }: { op
 
 function ScrollTable({ label, minWidth, children }: { label: string; minWidth: number; children: ReactNode }) {
   return (
-    <div role="region" aria-label={`${label} (scrolls sideways)`} tabIndex={0} className="max-h-[70vh] overflow-auto rounded-2xl border border-outline-variant bg-surface focus-visible:outline-primary">
+    <div role="region" aria-label={`${label} (scrolls sideways)`} tabIndex={0} className="w-full min-w-0 max-w-full max-h-[70vh] overflow-auto overscroll-x-contain rounded-2xl border border-outline-variant bg-surface [contain:inline-size] focus-visible:outline-primary">
       <table className="w-full border-separate border-spacing-0 text-left" style={{ minWidth }}>
         {children}
       </table>
@@ -150,7 +151,7 @@ export function VitalsHistory({
   const weightCell = (r: HealthReading) => (has.weight(r) ? <span className="font-mono text-lg font-bold tabular-nums">{r.weightKg!.toFixed(1)} <span className="font-body text-sm font-normal text-on-surface-variant">kg</span></span> : null);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex w-full min-w-0 flex-col gap-3">
       <FilterChips
         label="Show readings"
         value={filter}
@@ -187,12 +188,16 @@ export function VitalsHistory({
               </tr>
               {g.items.map((r) => (
                 <tr key={r.id}>
-                  <th scope="row" className={`${td} ${stickyCol} whitespace-nowrap font-mono text-base font-semibold tabular-nums text-on-surface-variant`}>{r.timestamp.slice(11, 16)}</th>
+                  <th scope="row" className={`${td} ${stickyCol} whitespace-nowrap font-mono text-base font-semibold tabular-nums text-on-surface-variant`}>
+                    {r.timestamp.slice(11, 16)}
+                    {isDemoId(r.id) && <span className="mt-0.5 block font-body text-[0.65rem] font-bold uppercase tracking-wide">Sample</span>}
+                  </th>
                   {cols.bp && <td className={td}>{bpCell(r) ?? <span className="sr-only">none</span>}</td>}
                   {cols.sugar && <td className={td}>{sugarCell(r) ?? <span className="sr-only">none</span>}</td>}
                   {cols.weight && <td className={td}>{weightCell(r) ?? <span className="sr-only">none</span>}</td>}
                   {onDelete && (
                     <td className={`${td} w-12 text-right`}>
+                      {!isDemoId(r.id) && (
                       <button
                         type="button"
                         onClick={() => onDelete(r.id)}
@@ -201,6 +206,7 @@ export function VitalsHistory({
                       >
                         <Trash2 className="size-5" aria-hidden="true" />
                       </button>
+                      )}
                     </td>
                   )}
                 </tr>
@@ -232,12 +238,12 @@ export function PurchaseHistory({ purchases, inventory = [] }: { purchases: Purc
   const byId = new Map(inventory.map((i) => [i.id, i]));
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex w-full min-w-0 flex-col gap-3">
       <dl className="grid grid-cols-3 gap-2">
         {totals.map((t) => (
-          <div key={t.label} className="rounded-xl border border-outline-variant bg-surface px-3 py-2">
+          <div key={t.label} className="min-w-0 rounded-xl border border-outline-variant bg-surface px-2.5 py-2">
             <dt className="text-xs font-semibold text-on-surface-variant">{t.label}</dt>
-            <dd className="font-mono text-lg font-bold tabular-nums">{t.value > 0 ? formatCost(t.value) : '—'}</dd>
+            <dd className="truncate font-mono text-base font-bold tabular-nums sm:text-lg">{t.value > 0 ? formatCost(t.value) : '—'}</dd>
           </div>
         ))}
       </dl>

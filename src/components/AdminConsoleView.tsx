@@ -185,10 +185,12 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
             </h3>
             <p className="text-base text-on-surface-variant">{[item.dose !== '—' && item.dose, item.purposeLabel || item.category].filter(Boolean).join(' · ')}</p>
           </div>
-          <div className="flex flex-col items-center gap-1">
-            <Switch checked={item.active} onChange={() => toggleActive(item)} label={`Taking ${item.name}`} />
-            <span className="text-xs font-semibold text-on-surface-variant">{item.active ? 'Taking' : 'Not taking'}</span>
-          </div>
+          {!sample && (
+            <div className="flex flex-col items-center gap-1">
+              <Switch checked={item.active} onChange={() => toggleActive(item)} label={`Taking ${item.name}`} />
+              <span className="text-xs font-semibold text-on-surface-variant">{item.active ? 'Taking' : 'Not taking'}</span>
+            </div>
+          )}
         </div>
 
         {item.active && (
@@ -216,12 +218,16 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
           </>
         )}
 
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" className="care-button" onClick={() => (sampleGuard(item) ? undefined : setEditing(item))}>
-            <Pencil className="size-4" aria-hidden="true" /> Edit
-          </button>
-          <button type="button" className="care-button" onClick={() => openCount(item)}>Update count</button>
-        </div>
+        {sample ? (
+          <p className="text-sm text-on-surface-variant">Made-up sample for demos. Turn sample data off under Setup.</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className="care-button" onClick={() => setEditing(item)}>
+              <Pencil className="size-4" aria-hidden="true" /> Edit
+            </button>
+            <button type="button" className="care-button" onClick={() => openCount(item)}>Update count</button>
+          </div>
+        )}
       </li>
     );
   };
