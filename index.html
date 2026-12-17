@@ -28,6 +28,56 @@
   </head>
   <body class="bg-background text-on-background font-body antialiased">
     <div id="root"></div>
+    <script>
+      // Startup safety net, independent of the app's code: if MedPal hasn't appeared
+      // after 10 seconds (old cached copy, failed download, crash), offer a clean reload.
+      (function () {
+        var firstError = '';
+        window.addEventListener('error', function (e) {
+          if (!firstError) firstError = (e && e.message) || 'Script failed to load';
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          if (!firstError) firstError = String((e && e.reason && e.reason.message) || (e && e.reason) || '');
+        });
+        function cleanReload() {
+          var done = function () {
+            location.replace(location.pathname + '?v=' + Date.now().toString(36));
+          };
+          setTimeout(done, 3000); // never wait longer than this
+          var steps = [];
+          try {
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+              steps.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+                return Promise.all(rs.map(function (r) { return r.unregister(); }));
+              }));
+            }
+            if (window.caches) {
+              steps.push(caches.keys().then(function (ks) {
+                return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+              }));
+            }
+          } catch (e) {}
+          Promise.all(steps).then(done, done);
+        }
+        window.__medpalCleanReload = cleanReload;
+        setTimeout(function () {
+          var root = document.getElementById('root');
+          if (!root || root.children.length > 0) return;
+          root.innerHTML =
+            '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;font:18px/1.5 system-ui,sans-serif;background:#F6FAF9;color:#10201E;text-align:center">' +
+            '<div style="max-width:360px"><img src="/medpal-icon.png" alt="" width="80" height="80" style="border-radius:20px">' +
+            '<h1 style="font-size:24px;margin:16px 0 8px">MedPal is taking a while</h1>' +
+            '<p style="margin:0 0 20px">Your entries are safe on this phone. Tap below to load the newest version.</p>' +
+            '<button id="medpal-reload" style="min-height:56px;width:100%;border:0;border-radius:14px;background:#0F766E;color:#fff;font-size:18px;font-weight:600">Refresh the app</button>' +
+            '<p id="medpal-err" style="margin-top:16px;font-size:13px;color:#4B5F5C;word-break:break-word"></p></div></div>';
+          document.getElementById('medpal-err').textContent = firstError ? 'Details: ' + firstError : '';
+          document.getElementById('medpal-reload').onclick = function () {
+            this.textContent = 'Refreshing…';
+            cleanReload();
+          };
+        }, 10000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

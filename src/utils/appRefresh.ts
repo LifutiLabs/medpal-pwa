@@ -13,20 +13,24 @@
 export async function forceRefreshApp(): Promise<void> {
   const splash = activeSplash ?? showRefreshSplash('Refreshing MedPal', ['Loading the newest version']);
   splash.step(99); // the last step (loading the newest version) is now in progress
-  try {
-    const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
-    await Promise.all(regs.map((r) => r.unregister()));
-  } catch {
-    // ignore
-  }
-  try {
-    if ('caches' in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
+  // Remove the offline copy, but never wait more than 3 seconds for it (some phones stall here).
+  const cleanup = (async () => {
+    try {
+      const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
+      await Promise.all(regs.map((r) => r.unregister()));
+    } catch {
+      // ignore
     }
-  } catch {
-    // ignore
-  }
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    } catch {
+      // ignore
+    }
+  })();
+  await Promise.race([cleanup, new Promise((resolve) => window.setTimeout(resolve, 3000))]);
   try {
     sessionStorage.removeItem(LOOP_KEY);
   } catch {
