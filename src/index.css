@@ -149,9 +149,21 @@
     font-size: 22px;
   }
 
+  /* App shell: the page itself never scrolls (only <main> does), so the header and
+     bottom bar can't be scrolled away or pushed around by zooming/overscroll. */
   html,
   body {
-    overflow-x: clip;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  @media print {
+    html,
+    body {
+      height: auto;
+      overflow: visible;
+    }
   }
 
   body {

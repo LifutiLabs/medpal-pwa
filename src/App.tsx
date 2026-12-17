@@ -158,7 +158,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-background text-on-background print:h-auto print:overflow-visible">
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-background text-on-background print:static print:h-auto print:overflow-visible">
       <Toaster
         position="top-center"
         theme={theme === 'dark' ? 'dark' : 'light'}
