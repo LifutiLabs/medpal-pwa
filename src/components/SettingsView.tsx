@@ -5,9 +5,7 @@ import type { AppThemeId } from '../types/health';
 import { PWAInstallButton } from './PWAControls';
 
 const THEME_OPTIONS = [
-  { id: 'teal', name: 'Teal', swatch: '#0F766E' },
-  { id: 'blue', name: 'Blue', swatch: '#1D4ED8' },
-  { id: 'plum', name: 'Plum', swatch: '#6D28D9' },
+  { id: 'teal', name: 'Light', swatch: '#0F766E' },
   { id: 'dark', name: 'Dark', swatch: '#0F172A' },
 ] as const;
 

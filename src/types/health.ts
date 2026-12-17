@@ -107,7 +107,7 @@ export interface MedicationChange {
   details: string[]; // e.g. ["Evening dose: 1 → ½"]
 }
 
-export type AppThemeId = 'teal' | 'blue' | 'plum' | 'dark';
+export type AppThemeId = 'teal' | 'dark';
 
 export type UserRole = 'admin' | 'editor' | 'viewer';
 

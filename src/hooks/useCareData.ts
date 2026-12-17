@@ -136,10 +136,8 @@ function loadActiveChat(): ChatMessage[] {
 function loadTheme(): AppThemeId {
   try {
     const val = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (val === 'teal' || val === 'blue' || val === 'plum' || val === 'dark') {
-      return val;
-    }
-    return 'teal';
+    // Only Light (teal) and Dark remain; older Blue/Plum choices fall back to Light.
+    return val === 'dark' ? 'dark' : 'teal';
   } catch {
     return 'teal';
   }
@@ -336,7 +334,7 @@ export function useCareData() {
     }
     document.documentElement.setAttribute('data-theme', theme);
     // Phone status bar / installed-app title bar follows the theme too.
-    const primary = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim();
+    const primary = getComputedStyle(document.documentElement).getPropertyValue('--color-app-bar').trim();
     if (primary) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', primary);
   }, [theme]);
 

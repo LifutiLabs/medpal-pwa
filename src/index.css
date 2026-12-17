@@ -29,6 +29,9 @@
   --color-on-warning-container: #78350F;
   --color-warning-border: #FCD34D;
   /* Chat colours come from each theme's own palette (MedPal brand, not a third-party look). */
+  /* Top app bar: deep teal in both themes, matching the phone's status and navigation bars. */
+  --color-app-bar: #0F766E;
+  --color-on-app-bar: #FFFFFF;
   --color-chat-wallpaper: color-mix(in srgb, var(--color-primary) 7%, var(--color-background));
   --color-bubble-out: var(--color-primary-container);
   --color-on-bubble-out: var(--color-on-primary-container);
@@ -59,40 +62,6 @@
   --theme-surface-low: #F8FAFC;
   --theme-surface-container: #F1F5F9;
   --theme-surface-high: #E2E8F0;
-  --theme-on-surface: #0F172A;
-  --theme-on-surface-variant: #475569;
-  --theme-outline: #64748B;
-  --theme-outline-variant: #E2E8F0;
-}
-
-:root[data-theme="blue"] {
-  --theme-primary: #1D4ED8;
-  --theme-on-primary: #FFFFFF;
-  --theme-primary-container: #DBEAFE;
-  --theme-on-primary-container: #1E3A8A;
-  --theme-background: #F8FAFC;
-  --theme-on-background: #0F172A;
-  --theme-surface: #FFFFFF;
-  --theme-surface-low: #F8FAFC;
-  --theme-surface-container: #EFF6FF;
-  --theme-surface-high: #DBEAFE;
-  --theme-on-surface: #0F172A;
-  --theme-on-surface-variant: #475569;
-  --theme-outline: #64748B;
-  --theme-outline-variant: #E2E8F0;
-}
-
-:root[data-theme="plum"] {
-  --theme-primary: #6D28D9;
-  --theme-on-primary: #FFFFFF;
-  --theme-primary-container: #EDE9FE;
-  --theme-on-primary-container: #4C1D95;
-  --theme-background: #FAF8FC;
-  --theme-on-background: #0F172A;
-  --theme-surface: #FFFFFF;
-  --theme-surface-low: #FAF8FC;
-  --theme-surface-container: #F3EFFA;
-  --theme-surface-high: #E9E2F5;
   --theme-on-surface: #0F172A;
   --theme-on-surface-variant: #475569;
   --theme-outline: #64748B;

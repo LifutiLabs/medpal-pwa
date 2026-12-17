@@ -147,7 +147,7 @@ export default function App() {
   };
 
   const headerBtn =
-    'flex min-h-[52px] min-w-[60px] flex-col items-center justify-center rounded-xl px-2 text-[0.7rem] font-semibold hover:bg-on-primary/10';
+    'flex min-h-[52px] min-w-[60px] flex-col items-center justify-center rounded-xl px-2 text-[0.7rem] font-semibold hover:bg-on-app-bar/10';
 
   const chartTargets = {
     bpSystolic: state.bpTarget.systolic,
@@ -172,14 +172,14 @@ export default function App() {
         }}
       />
       {confirmSheet}
-      <header className="no-print relative z-20 shrink-0 bg-primary text-on-primary pt-[env(safe-area-inset-top)]">
+      <header className="no-print relative z-20 shrink-0 bg-app-bar text-on-app-bar pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex min-h-[64px] max-w-3xl items-center gap-3 px-3 sm:px-5">
           {activeScreen === 'history' || activeScreen === 'admin' || activeScreen === 'settings' ? (
             <button
               type="button"
               aria-label="Back"
               onClick={() => navigate(activeScreen === 'history' ? 'chat' : activeScreen === 'admin' ? 'settings' : canChat ? lastMain : 'stats')}
-              className="grid size-[48px] shrink-0 place-items-center rounded-full hover:bg-on-primary/10"
+              className="grid size-[48px] shrink-0 place-items-center rounded-full hover:bg-on-app-bar/10"
             >
               <ArrowLeft size={24} aria-hidden="true" />
             </button>
