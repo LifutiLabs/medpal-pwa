@@ -27,8 +27,8 @@ export function WelcomeScreen({ onLogin, onOpenDemo }: WelcomeScreenProps) {
   };
 
   return (
-    <main aria-labelledby="welcome-title" className="fixed inset-0 flex items-center justify-center overflow-y-auto bg-background px-5 py-10 text-on-background">
-      <div className="w-full max-w-sm text-center">
+    <main aria-labelledby="welcome-title" className="fixed inset-0 flex justify-center overflow-y-auto bg-background px-5 py-10 text-on-background">
+      <div className="my-auto w-full max-w-sm text-center">
         <img src="/medpal-icon.png" alt="" width={88} height={88} className="mx-auto size-[88px] rounded-[22px] object-cover shadow-md" />
         <h1 id="welcome-title" className="mt-5 font-headline text-[clamp(2rem,8vw,2.5rem)] font-bold leading-tight tracking-tight">MedPal Logger</h1>
         <p className="mx-auto mt-5 max-w-[28ch] text-base leading-relaxed text-on-surface-variant">Daily vitals, medications, and caregiver reports in one place.</p>
