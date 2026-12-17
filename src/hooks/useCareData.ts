@@ -550,12 +550,36 @@ export function useCareData() {
 
   const logout = useCallback(logoutPocketBase, []);
 
-  const setPreferredName = useCallback((name: string) => {
-    setState((prev) => ({
-      ...prev,
-      preferredName: name.trim(),
-    }));
-  }, []);
+  // Greeting name is per person: each signed-in account has its own (default: their
+  // first name from sign-in), kept on the device. The offline demo uses the shared one.
+  const greetingKey = session ? `medpal-greeting:${session.email || session.name}` : null;
+  const [greetingOverride, setGreetingOverride] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      setGreetingOverride(greetingKey ? window.localStorage.getItem(greetingKey) : null);
+    } catch {
+      setGreetingOverride(null);
+    }
+  }, [greetingKey]);
+  const signInFirstName = (session?.name ?? '').trim().split(/\s+/)[0] ?? '';
+  const greetingName = session ? (greetingOverride ?? signInFirstName) : state.preferredName;
+
+  const setPreferredName = useCallback(
+    (name: string) => {
+      const clean = name.trim();
+      if (greetingKey) {
+        try {
+          window.localStorage.setItem(greetingKey, clean);
+        } catch {
+          // ignore
+        }
+        setGreetingOverride(clean);
+        return;
+      }
+      setState((prev) => ({ ...prev, preferredName: clean }));
+    },
+    [greetingKey]
+  );
 
   const setHealthTargets = useCallback(
     (targets: {
@@ -1005,6 +1029,7 @@ export function useCareData() {
     isAuthenticated,
     userRole,
     userDisplayName,
+    greetingName,
     isSyncing,
     pendingSyncCount: syncQueue.length,
     syncError,

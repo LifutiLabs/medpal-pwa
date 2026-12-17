@@ -46,7 +46,6 @@ interface AdminConsoleViewProps {
   onUpdateMedicationSchedule: (update: MedicationScheduleUpdate) => void;
   onAddMedication: (input: NewMedicationInput) => void;
   onDeleteReading: (readingId: string) => void;
-  onSetPreferredName: (name: string) => void;
   onSyncNow: () => Promise<void>;
   onSetHealthTargets: (targets: HealthTargetsInput) => void;
   onReplaceFullState: (next: CareCompanionState) => void;
@@ -90,7 +89,6 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
   onUpdateMedicationSchedule,
   onAddMedication,
   onDeleteReading,
-  onSetPreferredName,
   onSyncNow,
   onSetHealthTargets,
   onReplaceFullState,
@@ -101,7 +99,6 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
   const [editing, setEditing] = useState<InventoryItem | 'new' | null>(null);
   const [countItem, setCountItem] = useState<InventoryItem | null>(null);
   const [countValue, setCountValue] = useState(0);
-  const [nameInput, setNameInput] = useState(state.preferredName);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [confirm, confirmSheet] = useConfirm();
 
@@ -370,21 +367,6 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
 
           <ViewerAccessCard until={viewerEditUntil} onChange={onViewerEditUntilChange} available={isAuthenticated} />
 
-          <form
-            className={card}
-            onSubmit={(e) => {
-              e.preventDefault();
-              onSetPreferredName(nameInput);
-              toast.success('Greeting updated');
-            }}
-          >
-            <h2 className={h2}>Greeting name</h2>
-            <p className="text-base text-on-surface-variant">The name the chat uses, like “Good morning, Mum!”. Leave blank for a plain greeting.</p>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input value={nameInput} onChange={(e) => setNameInput(e.target.value)} placeholder="e.g. Mum" aria-label="Greeting name" className="min-h-[52px] flex-1 rounded-xl border border-outline bg-surface px-3 text-base" />
-              <button type="submit" className="care-button" data-variant="solid"><Save className="size-4" aria-hidden="true" /> Save</button>
-            </div>
-          </form>
 
           <HealthTargetsForm state={state} onSetHealthTargets={onSetHealthTargets} />
 

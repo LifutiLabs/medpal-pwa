@@ -46,7 +46,7 @@ export default function App() {
   }, [textSize]);
 
   const {
-    state, realState, demoDataEnabled, setDemoDataEnabled, canLog, viewerEditUntil, setViewerEditUntil, theme, setTheme, isAuthenticated, userRole, userDisplayName, isSyncing, lastSyncedAt, syncError,
+    state, realState, demoDataEnabled, setDemoDataEnabled, canLog, viewerEditUntil, setViewerEditUntil, theme, setTheme, isAuthenticated, userRole, userDisplayName, greetingName, isSyncing, lastSyncedAt, syncError,
     collectionsMissing, pendingSyncCount, activeChat, setActiveChat, chatArchives, archiveAndClearChat, deleteChatArchive,
     login, logout, setPreferredName, setHealthTargets, syncFromPocketBase, flushSyncQueue, addHealthReading, deleteReading,
     logPurchase, updateStockCount, updateMedicationSchedule, addMedication, replaceFullState, mergeImportedReadings,
@@ -192,7 +192,7 @@ export default function App() {
         {canChat && (
           <div className="h-full" hidden={activeScreen !== 'chat'}>
             <ChatAssistantView
-              preferredName={state.preferredName}
+              preferredName={greetingName}
               inventory={state.inventory}
               readings={state.readings}
               bpTarget={state.bpTarget}
@@ -216,6 +216,11 @@ export default function App() {
             onSelectTheme={setTheme}
             textSize={textSize}
             onSelectTextSize={setTextSize}
+            greetingName={greetingName}
+            onSetGreetingName={(name) => {
+              setPreferredName(name);
+              toast.success(name.trim() ? `I’ll greet you as ${name.trim()}` : 'Greeting name removed');
+            }}
             currencySymbol={currency}
             onSetCurrencySymbol={(next) => {
               setCurrency(setCurrencySymbol(next));
@@ -243,7 +248,7 @@ export default function App() {
             viewerEditUntil={viewerEditUntil} onViewerEditUntilChange={setViewerEditUntil}
             isAuthenticated={isAuthenticated} isSyncing={isSyncing} pendingSyncCount={pendingSyncCount}
             onUpdateStock={updateStockCount} onUpdateMedicationSchedule={updateMedicationSchedule}
-            onAddMedication={addMedication} onDeleteReading={deleteReading} onSetPreferredName={setPreferredName}
+            onAddMedication={addMedication} onDeleteReading={deleteReading}
             onSyncNow={async () => { await flushSyncQueue(true); await syncFromPocketBase(true); }}
             onReplaceFullState={replaceFullState} onMergeReadings={mergeImportedReadings} chartTargets={chartTargets}
             onSetHealthTargets={setHealthTargets}

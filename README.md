@@ -47,7 +47,7 @@ MedPal is built for older adults and their caregivers, so ease of use comes befo
 - **Medicines:** each medicine has a big **Taking** switch, its strength, what it's for, doses as Morning / Noon / Evening steppers (half tablets allowed) or "only when needed", stock left with days of supply, and an optional **photo** of the pack. Stopped medicines move to "Not taking" with their history kept.
 - **Photos for recognition:** pack photos appear on the **Bought meds** buttons and in My health, so the right medicine can be picked by sight. Photos are resized on the phone (~20–40 KB) and stored in the `medications.photo` field.
 - **Records:** 30-day averages, charts, all readings (with confirm-before-remove) and purchases.
-- **Setup:** sample data switch, greeting name, the doctor's targets, backup/export and sync.
+- **Setup:** sample data switch, temporary viewer access, the doctor's targets, backup/export and sync. (Each person sets their own greeting name in Settings → Your name; it defaults to their first name from sign-in.)
 
 ### Medicines, change log, sample data & access
 - **Real medicines live only in PocketBase.** No real health data is kept in this repository. For a first-time setup, `scripts/import-medicines.mjs` loads a medicine list from a private JSON file kept *outside* the repo (see the script header).

@@ -25,6 +25,8 @@ interface SettingsViewProps {
   onSelectTheme: (theme: AppThemeId) => void;
   textSize: TextSize;
   onSelectTextSize: (size: TextSize) => void;
+  greetingName: string;
+  onSetGreetingName: (name: string) => void;
   currencySymbol: string;
   onSetCurrencySymbol: (symbol: string) => void;
   userDisplayName: string;
@@ -60,6 +62,8 @@ export function SettingsView({
   onSelectTheme,
   textSize,
   onSelectTextSize,
+  greetingName,
+  onSetGreetingName,
   currencySymbol,
   onSetCurrencySymbol,
   userDisplayName,
@@ -78,6 +82,7 @@ export function SettingsView({
   onExitDemo,
 }: SettingsViewProps) {
   const [currencyInput, setCurrencyInput] = useState(currencySymbol);
+  const [nameInput, setNameInput] = useState(greetingName);
   const [confirm, confirmSheet] = useConfirm();
   const problem = collectionsMissing ? syncError || SCHEMA_MISSING_TEXT : !isOnline ? null : syncError;
   const allSaved = !isDemo && isOnline && !problem && pendingSyncCount === 0;
@@ -117,6 +122,28 @@ export function SettingsView({
             </button>
           ))}
         </div>
+      </section>
+
+      <section className={sectionClass} aria-labelledby="name-title">
+        <h2 id="name-title" className="font-headline text-xl font-bold text-on-surface">Your name</h2>
+        <p className="text-base text-on-surface-variant">What MedPal calls you, like “Good morning, {nameInput.trim() || 'friend'}!”. Just for you on this phone.</p>
+        <form
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSetGreetingName(nameInput);
+          }}
+        >
+          <input
+            value={nameInput}
+            onChange={(e) => setNameInput(e.target.value)}
+            maxLength={40}
+            aria-label="Your name"
+            autoComplete="given-name"
+            className="min-h-[56px] min-w-0 flex-1 rounded-xl border border-outline bg-surface px-3 text-lg text-on-surface"
+          />
+          <button type="submit" disabled={nameInput.trim() === greetingName} className="min-h-[56px] rounded-xl bg-primary px-5 text-base font-semibold text-on-primary disabled:opacity-40">Save</button>
+        </form>
       </section>
 
       <section className={sectionClass} aria-labelledby="currency-title">
