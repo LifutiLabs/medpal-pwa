@@ -44,7 +44,7 @@ const sectionClass = 'flex flex-col gap-3 rounded-2xl border border-outline-vari
 const rowButton =
   'inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface px-5 text-base font-semibold text-on-surface hover:bg-surface-container disabled:opacity-50';
 const SCHEMA_MISSING_TEXT =
-  "The server isn't set up for MedPal yet, so your entries are being kept on this phone. Ask your caregiver to finish the server setup.";
+  "The server isn't set up for MedPal yet, so your entries are being kept on this device. Ask your caregiver to finish the server setup.";
 
 function choiceClass(selected: boolean) {
   return `flex min-h-[60px] w-full cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-2 text-left font-semibold transition-colors ${
@@ -117,7 +117,7 @@ export function SettingsView({
 
       <section className={sectionClass} aria-labelledby="name-title">
         <h2 id="name-title" className="font-headline text-xl font-bold text-on-surface">Your name</h2>
-        <p className="text-base text-on-surface-variant">What MedPal calls you, like “Good morning, {nameInput.trim() || 'friend'}!”. Just for you on this phone.</p>
+        <p className="text-base text-on-surface-variant">What MedPal calls you, like “Good morning, {nameInput.trim() || 'friend'}!”. Just for you on this device.</p>
         <form
           className="flex flex-wrap items-center gap-2"
           onSubmit={(e) => {

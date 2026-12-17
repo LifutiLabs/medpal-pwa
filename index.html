@@ -35,7 +35,19 @@
         var firstError = '';
         window.addEventListener('error', function (e) {
           if (!firstError) firstError = (e && e.message) || 'Script failed to load';
+          // The app's code file failed to download (usually a page left over from before
+          // an update). Heal on our own once, without asking: clean reload.
+          var t = e && e.target;
+          if (t && t.tagName === 'SCRIPT' && /\/assets\//.test(t.src || '')) autoHeal();
         }, true);
+        function autoHeal() {
+          try {
+            var last = Number(sessionStorage.getItem('medpal-auto-heal') || 0);
+            if (Date.now() - last < 120000) return; // once per 2 minutes, never a loop
+            sessionStorage.setItem('medpal-auto-heal', String(Date.now()));
+          } catch (e) {}
+          cleanReload();
+        }
         window.addEventListener('unhandledrejection', function (e) {
           if (!firstError) firstError = String((e && e.reason && e.reason.message) || (e && e.reason) || '');
         });
@@ -67,7 +79,7 @@
             '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;font:18px/1.5 system-ui,sans-serif;background:#F6FAF9;color:#10201E;text-align:center">' +
             '<div style="max-width:360px"><img src="/medpal-icon.png" alt="" width="80" height="80" style="border-radius:20px">' +
             '<h1 style="font-size:24px;margin:16px 0 8px">MedPal is taking a while</h1>' +
-            '<p style="margin:0 0 20px">Your entries are safe on this phone. Tap below to load the newest version.</p>' +
+            '<p style="margin:0 0 20px">Your entries are safe on this device. Tap below to load the newest version.</p>' +
             '<button id="medpal-reload" style="min-height:56px;width:100%;border:0;border-radius:14px;background:#0F766E;color:#fff;font-size:18px;font-weight:600">Refresh the app</button>' +
             '<p id="medpal-err" style="margin-top:16px;font-size:13px;color:#4B5F5C;word-break:break-word"></p></div></div>';
           document.getElementById('medpal-err').textContent = firstError ? 'Details: ' + firstError : '';

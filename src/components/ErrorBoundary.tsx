@@ -25,7 +25,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
         <div className="my-auto w-full max-w-sm text-center">
           <img src="/medpal-icon.png" alt="" width={80} height={80} className="mx-auto rounded-[20px]" />
           <h1 className="mt-4 font-headline text-2xl font-bold">Something went wrong</h1>
-          <p className="mt-2 text-lg text-on-surface-variant">Your entries are safe on this phone. Refreshing usually fixes this.</p>
+          <p className="mt-2 text-lg text-on-surface-variant">Your entries are safe on this device. Refreshing usually fixes this.</p>
           <button
             type="button"
             onClick={() => void forceRefreshApp()}

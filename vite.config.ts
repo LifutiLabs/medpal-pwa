@@ -48,6 +48,16 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
+          // Pages come from the network when online, so a page never points at code
+          // files from an older release. The stored copy is used only when offline.
+          navigateFallback: null,
+          runtimeCaching: [
+            {
+              urlPattern: ({ request }) => request.mode === 'navigate',
+              handler: 'NetworkFirst',
+              options: { cacheName: 'medpal-pages', networkTimeoutSeconds: 5 },
+            },
+          ],
         },
         devOptions: {
           // The Dyad preview already registers its own worker at the root scope.

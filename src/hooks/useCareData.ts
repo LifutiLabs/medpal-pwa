@@ -596,8 +596,8 @@ export function useCareData() {
     if (refused > 0) {
       setSyncError(
         refused === 1
-          ? 'One change could not be saved because the server refused it (no permission). It has been removed from this phone.'
-          : `${refused} changes could not be saved because the server refused them (no permission). They have been removed from this phone.`
+          ? 'One change could not be saved because the server refused it (no permission). It has been removed from this device.'
+          : `${refused} changes could not be saved because the server refused them (no permission). They have been removed from this device.`
       );
     }
     setIsSyncing(false);
