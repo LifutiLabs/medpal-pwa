@@ -9,6 +9,18 @@
     <meta property="og:description" content="Daily vitals, medications, and caregiver reports in one place." />
     <meta property="og:type" content="website" />
     <meta name="theme-color" content="#0F766E" />
+    <script>
+      // Apply the saved colour theme before the first paint (no teal flash on open).
+      (function () {
+        try {
+          var t = localStorage.getItem('carecompanion_theme_v1');
+          if (t !== 'teal' && t !== 'blue' && t !== 'plum' && t !== 'dark') t = 'teal';
+          document.documentElement.setAttribute('data-theme', t);
+          var c = { teal: '#0F766E', blue: '#1D4ED8', plum: '#6D28D9', dark: '#14B8A6' }[t];
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', c);
+        } catch (e) {}
+      })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />

@@ -35,7 +35,7 @@ const AXIS = 'var(--color-on-surface-variant)';
 const GRID = 'var(--color-outline-variant)';
 const INK = 'var(--color-on-surface)';
 // Above-target accent stays amber — it is a clinical signal, not a brand colour.
-const ALERT = '#B45309';
+const ALERT = 'var(--color-warning)';
 
 // Give each data point breathing room; long series scroll horizontally instead of squishing.
 const scrollMinWidth = (count: number) => Math.max(320, count * 46);
@@ -79,8 +79,8 @@ const BPStemShape: React.FC<BPStemShapeProps> = ({
   return (
     <g>
       <line x1={cx} y1={topY} x2={cx} y2={bottomY} stroke={PRIMARY} strokeWidth={3} strokeLinecap="round" />
-      <circle cx={cx} cy={topY} r={6} fill={sysColor} stroke="#FFFFFF" strokeWidth={2} />
-      <circle cx={cx} cy={bottomY} r={6} fill={PRIMARY} stroke="#FFFFFF" strokeWidth={2} />
+      <circle cx={cx} cy={topY} r={6} fill={sysColor} stroke="var(--color-surface)" strokeWidth={2} />
+      <circle cx={cx} cy={bottomY} r={6} fill={PRIMARY} stroke="var(--color-surface)" strokeWidth={2} />
       <text x={cx} y={topY - 10} textAnchor="middle" fill={INK} fontSize={12} fontWeight={600} fontFamily="Spline Sans Mono, monospace">
         {payload.systolic}
       </text>
@@ -179,16 +179,16 @@ export const ClinicalCharts: React.FC<ClinicalChartsProps> = ({ readings, target
         emptyLabel="Log a blood pressure reading to see the clinical range chart."
         legend={
           <div className="flex flex-wrap items-center gap-3 text-sm font-semibold">
-            <span className="inline-flex items-center gap-1.5 text-emerald-800">
-              <span className="h-3 w-3 rounded-sm border border-emerald-400 bg-emerald-100" />
+            <span className="inline-flex items-center gap-1.5 text-on-success-container">
+              <span className="h-3 w-3 rounded-sm border border-success bg-success-container" />
               Normal (&lt;120/80)
             </span>
-            <span className="inline-flex items-center gap-1.5 text-amber-800">
-              <span className="h-3 w-3 rounded-sm border border-amber-400 bg-amber-100" />
+            <span className="inline-flex items-center gap-1.5 text-on-warning-container">
+              <span className="h-3 w-3 rounded-sm border border-warning bg-warning-container" />
               Elevated (120–129)
             </span>
-            <span className="inline-flex items-center gap-1.5 text-red-800">
-              <span className="h-3 w-3 rounded-sm border border-red-400 bg-red-100" />
+            <span className="inline-flex items-center gap-1.5 text-on-error-container">
+              <span className="h-3 w-3 rounded-sm border border-error bg-error-container" />
               Above Target (≥{targetSys})
             </span>
           </div>
@@ -199,10 +199,10 @@ export const ClinicalCharts: React.FC<ClinicalChartsProps> = ({ readings, target
           <XAxis dataKey="dateLabel" interval="preserveStartEnd" minTickGap={16} tick={{ fill: AXIS, fontSize: 12 }} tickLine={false} />
           <YAxis domain={[60, 155]} ticks={[60, 80, 100, 120, 130, 140, 155]} tick={{ fill: AXIS, fontSize: 12 }} width={36} />
 
-          <ReferenceArea y1={60} y2={120} fill="#DCFCE7" fillOpacity={0.45} />
-          <ReferenceArea y1={120} y2={130} fill="#FEF3C7" fillOpacity={0.55} />
-          <ReferenceArea y1={130} y2={140} fill="#FFEDD5" fillOpacity={0.6} />
-          <ReferenceArea y1={140} y2={155} fill="#FEE2E2" fillOpacity={0.5} />
+          <ReferenceArea y1={60} y2={120} fill="var(--color-success-container)" fillOpacity={0.6} />
+          <ReferenceArea y1={120} y2={130} fill="var(--color-warning-container)" fillOpacity={0.5} />
+          <ReferenceArea y1={130} y2={140} fill="var(--color-warning-container)" fillOpacity={0.85} />
+          <ReferenceArea y1={140} y2={155} fill="var(--color-error-container)" fillOpacity={0.6} />
 
           <ReferenceLine
             y={targetSys}
@@ -251,8 +251,8 @@ export const ClinicalCharts: React.FC<ClinicalChartsProps> = ({ readings, target
               <span className="h-3.5 w-3.5 rounded-full" style={{ background: PRIMARY }} />
               Morning Fasting
             </span>
-            <span className="inline-flex items-center gap-2 text-amber-700">
-              <span className="h-3.5 w-3.5 rounded-full bg-amber-700" />
+            <span className="inline-flex items-center gap-2 text-warning">
+              <span className="h-3.5 w-3.5 rounded-full bg-warning" />
               Evening Post-Meal
             </span>
           </div>
@@ -263,10 +263,10 @@ export const ClinicalCharts: React.FC<ClinicalChartsProps> = ({ readings, target
           <XAxis dataKey="dateLabel" interval="preserveStartEnd" minTickGap={16} tick={{ fill: AXIS, fontSize: 12 }} tickLine={false} />
           <YAxis domain={[2, 13]} ticks={[2, 4, 6, 7, 8, 10, 12]} tick={{ fill: AXIS, fontSize: 12 }} width={36} />
 
-          <ReferenceArea y1={4.0} y2={fastingMax} fill="#DCFCE7" fillOpacity={0.55} />
-          <ReferenceArea y1={fastingMax} y2={postMealMax} fill="#CCFBF1" fillOpacity={0.55} />
+          <ReferenceArea y1={4.0} y2={fastingMax} fill="var(--color-success-container)" fillOpacity={0.6} />
+          <ReferenceArea y1={fastingMax} y2={postMealMax} fill="var(--color-primary-container)" fillOpacity={0.5} />
 
-          <ReferenceLine y={4.0} stroke="#065F46" strokeDasharray="4 4" strokeWidth={1.5} />
+          <ReferenceLine y={4.0} stroke="var(--color-success)" strokeDasharray="4 4" strokeWidth={1.5} />
           <ReferenceLine
             y={fastingMax}
             stroke={PRIMARY}
@@ -276,10 +276,10 @@ export const ClinicalCharts: React.FC<ClinicalChartsProps> = ({ readings, target
           />
           <ReferenceLine
             y={postMealMax}
-            stroke="#B45309"
+            stroke="var(--color-warning)"
             strokeDasharray="5 4"
             strokeWidth={1.5}
-            label={{ value: `Post-Meal Max ${postMealMax.toFixed(1)}`, position: 'insideTopLeft', fill: '#92400E', fontSize: 12, fontWeight: 600 }}
+            label={{ value: `Post-Meal Max ${postMealMax.toFixed(1)}`, position: 'insideTopLeft', fill: 'var(--color-warning)', fontSize: 12, fontWeight: 600 }}
           />
 
           <Tooltip
@@ -299,8 +299,8 @@ export const ClinicalCharts: React.FC<ClinicalChartsProps> = ({ readings, target
             }}
           />
 
-          <Line type="monotone" dataKey="fastingMmol" name="Morning Fasting" stroke={PRIMARY} strokeWidth={2.5} connectNulls dot={{ r: 6, fill: PRIMARY, stroke: '#FFFFFF', strokeWidth: 2 }} activeDot={{ r: 8 }} isAnimationActive={false} />
-          <Line type="monotone" dataKey="postMealMmol" name="Evening Post-Meal" stroke="#B45309" strokeWidth={2.5} connectNulls dot={{ r: 6, fill: '#B45309', stroke: '#FFFFFF', strokeWidth: 2 }} activeDot={{ r: 8 }} isAnimationActive={false} />
+          <Line type="monotone" dataKey="fastingMmol" name="Morning Fasting" stroke={PRIMARY} strokeWidth={2.5} connectNulls dot={{ r: 6, fill: PRIMARY, stroke: 'var(--color-surface)', strokeWidth: 2 }} activeDot={{ r: 8 }} isAnimationActive={false} />
+          <Line type="monotone" dataKey="postMealMmol" name="Evening Post-Meal" stroke="var(--color-warning)" strokeWidth={2.5} connectNulls dot={{ r: 6, fill: 'var(--color-warning)', stroke: 'var(--color-surface)', strokeWidth: 2 }} activeDot={{ r: 8 }} isAnimationActive={false} />
         </ComposedChart>
       </ChartCard>
 
@@ -330,7 +330,7 @@ export const ClinicalCharts: React.FC<ClinicalChartsProps> = ({ readings, target
               );
             }}
           />
-          <Line type="monotone" dataKey="weightKg" stroke={PRIMARY} strokeWidth={3} dot={{ r: 6, fill: PRIMARY, stroke: '#FFFFFF', strokeWidth: 2 }} activeDot={{ r: 8 }} isAnimationActive={false}>
+          <Line type="monotone" dataKey="weightKg" stroke={PRIMARY} strokeWidth={3} dot={{ r: 6, fill: PRIMARY, stroke: 'var(--color-surface)', strokeWidth: 2 }} activeDot={{ r: 8 }} isAnimationActive={false}>
             <LabelList dataKey="weightLabel" position="top" offset={12} fill={INK} fontSize={13} fontWeight={600} />
           </Line>
         </LineChart>

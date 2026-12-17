@@ -80,8 +80,8 @@ function showUpdatingScreen(): void {
   const el = document.createElement('div');
   el.setAttribute('role', 'status');
   el.style.cssText =
-    'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#F8FAFC;color:#0F766E;font:600 22px system-ui,sans-serif;text-align:center;padding:24px';
-  el.innerHTML = '<div style="font-size:44px">💊</div><div>Updating MedPal…</div><div style="font:400 17px system-ui,sans-serif;color:#475569">This takes a few seconds. Your entries are safe.</div>';
+    'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--color-background,#F8FAFC);color:var(--color-primary,#0F766E);font:600 22px system-ui,sans-serif;text-align:center;padding:24px';
+  el.innerHTML = '<div style="font-size:44px">💊</div><div>Updating MedPal…</div><div style="font:400 17px system-ui,sans-serif;color:var(--color-on-surface-variant,#475569)">This takes a few seconds. Your entries are safe.</div>';
   document.body.appendChild(el);
 }
 

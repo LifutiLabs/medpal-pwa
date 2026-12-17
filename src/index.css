@@ -114,6 +114,25 @@
   --theme-on-surface-variant: #CBD5E1;
   --theme-outline: #94A3B8;
   --theme-outline-variant: #334155;
+  /* Status colours tuned for a dark background */
+  --color-secondary: #CBD5E1;
+  --color-on-secondary: #0F172A;
+  --color-secondary-container: #334155;
+  --color-on-secondary-container: #E2E8F0;
+  --color-success: #4ADE80;
+  --color-on-success: #052E16;
+  --color-success-container: #14532D;
+  --color-on-success-container: #DCFCE7;
+  --color-warning: #FBBF24;
+  --color-on-warning: #451A03;
+  --color-warning-container: #422006;
+  --color-on-warning-container: #FEF3C7;
+  --color-warning-border: #A16207;
+  --color-error: #F87171;
+  --color-on-error: #450A0A;
+  --color-error-container: #450A0A;
+  --color-on-error-container: #FEE2E2;
+  color-scheme: dark;
 }
 
 @layer base {

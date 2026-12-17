@@ -149,7 +149,18 @@ export default function App() {
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-background text-on-background print:h-auto print:overflow-visible">
-      <Toaster position="top-center" />
+      <Toaster
+        position="top-center"
+        theme={theme === 'dark' ? 'dark' : 'light'}
+        toastOptions={{
+          style: {
+            background: 'var(--color-surface)',
+            color: 'var(--color-on-surface)',
+            border: '1px solid var(--color-outline-variant)',
+            fontSize: '1rem',
+          },
+        }}
+      />
       {confirmSheet}
       <header className="no-print relative z-20 shrink-0 bg-primary text-on-primary pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex min-h-[64px] max-w-3xl items-center gap-3 px-3 sm:px-5">

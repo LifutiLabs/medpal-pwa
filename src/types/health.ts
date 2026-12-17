@@ -115,6 +115,8 @@ export interface PendingSyncOperation {
   id: string;
   type: 'create_reading' | 'delete_reading' | 'create_purchase' | 'upsert_medication' | 'create_med_change';
   payload: unknown;
+  /** upsert_medication only: the fields this change touched. Absent = whole record (new medicine). */
+  fields?: string[];
   createdAt: string;
 }
 

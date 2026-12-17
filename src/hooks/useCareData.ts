@@ -220,6 +220,16 @@ function describeMedicationChanges(before: InventoryItem, after: InventoryItem):
   return out;
 }
 
+const STOCK_FIELDS = ['current', 'max', 'baselineStock', 'baselineDate', 'lastPurchaseDate', 'lastPurchaseQty'];
+
+/** Which InventoryItem fields differ (used so uploads only send what changed). */
+function changedFields(before: InventoryItem, after: InventoryItem): string[] {
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  return [...keys].filter(
+    (k) => k !== 'pbId' && JSON.stringify((before as unknown as Record<string, unknown>)[k]) !== JSON.stringify((after as unknown as Record<string, unknown>)[k])
+  );
+}
+
 export function useCareData() {
   const [state, setState] = useState<CareCompanionState>(loadInitialState);
   const [syncQueue, setSyncQueue] = useState<PendingSyncOperation[]>(loadSyncQueue);
@@ -317,6 +327,9 @@ export function useCareData() {
       // ignore
     }
     document.documentElement.setAttribute('data-theme', theme);
+    // Phone status bar / installed-app title bar follows the theme too.
+    const primary = getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim();
+    if (primary) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', primary);
   }, [theme]);
 
   const enqueueSync = useCallback((op: Omit<PendingSyncOperation, 'id' | 'createdAt'>) => {
@@ -443,7 +456,7 @@ export function useCareData() {
           }
         } else if (op.type === 'upsert_medication') {
           const item = op.payload as InventoryItem;
-          const pbId = await upsertMedicationInPocketBase(item);
+          const pbId = await upsertMedicationInPocketBase(item, op.fields);
           if (pbId) {
             setState((prev) => ({
               ...prev,
@@ -665,7 +678,7 @@ export function useCareData() {
 
       enqueueSync({ type: 'create_reading', payload: newReading });
       for (const item of updatedSupplyItems) {
-        enqueueSync({ type: 'upsert_medication', payload: item });
+        enqueueSync({ type: 'upsert_medication', payload: item, fields: ['current', 'baselineStock', 'baselineDate'] });
       }
 
       return newReading;
@@ -763,7 +776,7 @@ export function useCareData() {
         enqueueSync({ type: 'create_purchase', payload: createdPurchase });
       }
       if (updatedItem) {
-        enqueueSync({ type: 'upsert_medication', payload: updatedItem });
+        enqueueSync({ type: 'upsert_medication', payload: updatedItem, fields: STOCK_FIELDS });
       }
     },
     [enqueueSync]
@@ -794,7 +807,7 @@ export function useCareData() {
       }));
 
       if (updatedItem) {
-        enqueueSync({ type: 'upsert_medication', payload: updatedItem });
+        enqueueSync({ type: 'upsert_medication', payload: updatedItem, fields: STOCK_FIELDS });
         const before = beforeItem as InventoryItem | null;
         const after = updatedItem as InventoryItem;
         if (before) {
@@ -853,7 +866,11 @@ export function useCareData() {
       }));
 
       if (updatedItem) {
-        enqueueSync({ type: 'upsert_medication', payload: updatedItem });
+        enqueueSync({
+          type: 'upsert_medication',
+          payload: updatedItem,
+          fields: beforeItem ? changedFields(beforeItem, updatedItem) : undefined,
+        });
         if (beforeItem) logMedicationChange(updatedItem, describeMedicationChanges(beforeItem, updatedItem));
       }
     },

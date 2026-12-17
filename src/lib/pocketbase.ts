@@ -306,7 +306,33 @@ export async function deleteReadingFromPocketBase(
   }
 }
 
-export async function upsertMedicationInPocketBase(item: InventoryItem): Promise<string | undefined> {
+// App field → PocketBase field(s), so an edit uploads only what it changed.
+const MED_FIELD_MAP: Record<string, string[]> = {
+  name: ['name'],
+  dose: ['dose'],
+  schedule: ['schedule'],
+  category: ['category'],
+  purposeLabel: ['purpose_label'],
+  active: ['active'],
+  current: ['current_stock'],
+  max: ['max_stock'],
+  unit: ['unit'],
+  dailyUsage: ['daily_usage'],
+  scheduleConfig: ['dose_morning', 'dose_noon', 'dose_evening'],
+  isAsNeeded: ['is_as_needed'],
+  baselineStock: ['baseline_stock'],
+  baselineDate: ['baseline_date'],
+  lastPurchaseDate: ['last_purchase_date'],
+  lastPurchaseQty: ['last_purchase_qty'],
+  photo: ['photo'],
+};
+
+/**
+ * Saves a medicine. With `fields`, an existing record gets only those fields, so
+ * changes made elsewhere in the meantime (another phone, the PocketBase dashboard)
+ * are not overwritten by this phone's older copy. New records are created whole.
+ */
+export async function upsertMedicationInPocketBase(item: InventoryItem, fields?: string[]): Promise<string | undefined> {
   if (!getCareSession()) return undefined;
   const userId = getAuthUserId();
 
@@ -334,9 +360,15 @@ export async function upsertMedicationInPocketBase(item: InventoryItem): Promise
     ...(userId ? { user: userId } : {}),
   };
 
+  const patch: Record<string, unknown> = fields
+    ? Object.fromEntries(
+        fields.flatMap((f) => MED_FIELD_MAP[f] ?? []).map((k) => [k, (payload as Record<string, unknown>)[k]])
+      )
+    : payload;
+
   if (item.pbId) {
     try {
-      await pb.collection('medications').update(item.pbId, payload);
+      await pb.collection('medications').update(item.pbId, patch);
       return item.pbId;
     } catch (err) {
       // Deleted on the server (e.g. in the dashboard): fall through and match by key or re-create.
@@ -348,7 +380,7 @@ export async function upsertMedicationInPocketBase(item: InventoryItem): Promise
     const existing = await pb
       .collection('medications')
       .getFirstListItem(`item_key="${item.id}"`);
-    await pb.collection('medications').update(existing.id, payload);
+    await pb.collection('medications').update(existing.id, patch);
     return existing.id;
   } catch {
     const created = await pb.collection('medications').create(payload);
