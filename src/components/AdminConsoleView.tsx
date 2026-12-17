@@ -336,6 +336,8 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
             <h2 className={h2}>All readings</h2>
             <VitalsHistory
               readings={sorted}
+              bpTarget={state.bpTarget}
+              glucoseTargets={state.glucoseTargets}
               onDelete={async (id) => {
                 if (sampleGuard({ id })) return;
                 const ok = await confirm({ title: 'Remove this reading?', message: 'This can’t be undone.', confirmLabel: 'Remove reading', cancelLabel: 'Keep it', tone: 'danger' });
@@ -345,7 +347,7 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
           </section>
           <section className="min-w-0 space-y-3">
             <h2 className={h2}>Purchases</h2>
-            <PurchaseHistory purchases={state.purchases} />
+            <PurchaseHistory purchases={state.purchases} inventory={state.inventory} />
           </section>
         </section>
       )}

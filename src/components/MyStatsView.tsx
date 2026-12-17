@@ -250,7 +250,7 @@ export function MyStatsView({ state, reportState, onShare, sampleDataOn }: { sta
           )}
           <details className="rounded-2xl border border-outline-variant bg-surface p-3">
             <summary className="flex min-h-[48px] cursor-pointer items-center font-semibold">Purchase history</summary>
-            <PurchaseHistory purchases={state.purchases} />
+            <PurchaseHistory purchases={state.purchases} inventory={state.inventory} />
           </details>
         </section>
       )}
