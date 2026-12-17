@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChartNoAxesCombined, ChevronDown, Droplets, HeartPulse, NotebookPen, Pill, Printer, Scale, Share2 } from 'lucide-react';
 import type { CareCompanionState, HealthReading, InventoryItem } from '../types/health';
-import { assessInventoryItem, evaluateBloodGlucose, evaluateBloodPressure, formatQuantity, formatReadableDateTime } from '../utils/clinical';
+import { assessInventoryItem, evaluateBloodGlucose, evaluateBloodPressure, formatQuantity, formatReadableDateTime, isAutoScheduleText } from '../utils/clinical';
 import { ClinicalCharts } from './ClinicalCharts';
 import { PurchaseHistory } from './CareHistory';
 import { formatAmount, MedThumb } from './MedThumb';
@@ -54,7 +54,7 @@ function DailyPlan({ medicines }: { medicines: InventoryItem[] }) {
       <div className="min-w-0 flex-1">
         <p className="font-semibold leading-tight">{item.name}</p>
         <p className="text-sm text-on-surface-variant">
-          {[item.dose !== '—' && item.dose, item.schedule && !item.schedule.includes('/day') && item.schedule].filter(Boolean).join(' · ')}
+          {[item.dose !== '—' && item.dose, !isAutoScheduleText(item.schedule) && item.schedule].filter(Boolean).join(' · ')}
         </p>
       </div>
       {amount !== undefined && <span className="shrink-0 font-mono text-lg font-bold tabular-nums">{formatAmount(amount)} <span className="font-body text-sm font-normal text-on-surface-variant">{unitWord(item, amount)}</span></span>}

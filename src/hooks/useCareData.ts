@@ -22,6 +22,8 @@ import {
   
   viewerCanEditNow,
   fetchAppSettings,
+  isRejectedError,
+  refreshAuthIfNeeded,
   saveSharedSettings,
   type SharedSettings,
 } from '../lib/pocketbase';
@@ -232,6 +234,53 @@ function changedFields(before: InventoryItem, after: InventoryItem): string[] {
   );
 }
 
+/**
+ * Lays this phone's not-yet-uploaded changes over a fresh server copy, so pulling
+ * while entries are waiting (offline, no permission yet) never hides or undoes them.
+ */
+function overlayPending(
+  remote: { inventory: InventoryItem[]; readings: HealthReading[]; purchases: PurchaseRecord[]; medChanges: MedicationChange[] },
+  local: CareCompanionState,
+  queue: PendingSyncOperation[]
+): { inventory: InventoryItem[]; readings: HealthReading[]; purchases: PurchaseRecord[]; medChanges: MedicationChange[] } {
+  if (queue.length === 0) return remote;
+  let { inventory, readings, purchases, medChanges } = remote;
+  for (const op of queue) {
+    if (op.type === 'create_reading') {
+      const r = op.payload as HealthReading;
+      if (!readings.some((x) => x.id === r.id)) readings = [r, ...readings];
+    } else if (op.type === 'delete_reading') {
+      const { pbId, recordKey } = op.payload as { pbId?: string; recordKey?: string };
+      readings = readings.filter((x) => !(pbId && x.pbId === pbId) && x.id !== recordKey);
+    } else if (op.type === 'create_purchase') {
+      const p = op.payload as PurchaseRecord;
+      if (!purchases.some((x) => x.id === p.id)) purchases = [p, ...purchases];
+    } else if (op.type === 'create_med_change') {
+      const c = op.payload as MedicationChange;
+      if (!medChanges.some((x) => x.id === c.id)) medChanges = [c, ...medChanges];
+    } else if (op.type === 'upsert_medication') {
+      const queued = op.payload as InventoryItem;
+      const mine = local.inventory.find((x) => x.id === queued.id) ?? queued;
+      const idx = inventory.findIndex((x) => x.id === queued.id);
+      if (idx === -1) {
+        inventory = [...inventory, mine];
+      } else {
+        const server = inventory[idx];
+        const merged: InventoryItem = op.fields
+          ? { ...server, ...Object.fromEntries(op.fields.map((f) => [f, (mine as unknown as Record<string, unknown>)[f]])) }
+          : { ...mine, pbId: server.pbId ?? mine.pbId };
+        inventory = inventory.map((x, i) => (i === idx ? merged : x));
+      }
+    }
+  }
+  return {
+    inventory,
+    readings: [...readings].sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
+    purchases: [...purchases].sort((a, b) => b.date.localeCompare(a.date)),
+    medChanges,
+  };
+}
+
 export function useCareData() {
   const [state, setState] = useState<CareCompanionState>(loadInitialState);
   // Latest state, also updated immediately by our own changes (see applyChange).
@@ -282,6 +331,7 @@ export function useCareData() {
   // focus/online tick so we don't flood the console or spin silently.
   const schemaMissingRef = useRef(false);
   const pendingRef = useRef(syncQueue.length);
+  const syncQueueRef = useRef(syncQueue);
   const writeRevision = useRef(0);
   const refreshId = useRef(0);
 
@@ -290,16 +340,17 @@ export function useCareData() {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // ignore
+      setSyncError('This phone is out of storage space, so new entries may not be kept if the app closes. Tap Refresh while online to upload them, or free up space on the phone.');
     }
   }, [state]);
 
   useEffect(() => {
     pendingRef.current = syncQueue.length;
+    syncQueueRef.current = syncQueue;
     try {
       window.localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(syncQueue));
     } catch {
-      // ignore
+      setSyncError('This phone is out of storage space, so new entries may not be kept if the app closes. Tap Refresh while online to upload them, or free up space on the phone.');
     }
   }, [syncQueue]);
 
@@ -340,6 +391,11 @@ export function useCareData() {
   }, [theme]);
 
   const enqueueSync = useCallback((op: Omit<PendingSyncOperation, 'id' | 'createdAt'>) => {
+    if (!POCKETBASE_URL) return; // offline demo: nothing to upload to
+    if (op.type === 'upsert_medication' && op.fields && !op.fields.includes('photo')) {
+      // Photos are large; keep them out of the stored queue unless the photo changed.
+      op = { ...op, payload: { ...(op.payload as InventoryItem), photo: undefined } };
+    }
     writeRevision.current += 1;
     pendingRef.current += 1;
     setSyncQueue((prev) => [
@@ -347,6 +403,7 @@ export function useCareData() {
       {
         ...op,
         id: `sync-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        owner: getCareSession()?.email,
         createdAt: getCatNowInfo().isoLocal,
       },
     ]);
@@ -371,7 +428,7 @@ export function useCareData() {
 
   const syncFromPocketBase = useCallback(async (force = false) => {
     const account = getCareSession();
-    if (!account || !navigator.onLine || pendingRef.current > 0 || isFlushingRef.current) return;
+    if (!account || !navigator.onLine || isFlushingRef.current) return;
     // Skip automatic retries once collections are known to be missing; a manual
     // "Sync now" passes force=true to try again (e.g. after importing the schema).
     if (schemaMissingRef.current && !force) return;
@@ -381,23 +438,29 @@ export function useCareData() {
     setIsSyncing(true);
     setSyncError(null);
     try {
-      const remote = await fetchAllFromPocketBase();
+      const [remote, medChanges, settings] = await Promise.all([
+        fetchAllFromPocketBase(),
+        fetchMedChangesFromPocketBase(),
+        fetchAppSettings(),
+      ]);
       if (id !== refreshId.current || getCareSession()?.email !== account.email) return;
+      setViewerEditUntil(settings.viewerEditUntil);
       if (!remote.inventory || !remote.readings || !remote.purchases) return;
-      if (pendingRef.current === 0 && !isFlushingRef.current && writeRevision.current === revision) {
+      // Checked after every request has finished, so an entry made meanwhile is never overwritten.
+      if (!isFlushingRef.current && writeRevision.current === revision) {
         const inventory = normalizeInitialInventory(remote.inventory);
-        const { readings, purchases } = remote;
-        // A successful fetch is the cache refresh: local state is replaced with
-        // the authoritative server copy, so no manual cache reset is needed.
-        const [medChanges, settings] = await Promise.all([fetchMedChangesFromPocketBase(), fetchAppSettings()]);
-        setViewerEditUntil(settings.viewerEditUntil);
-        const shared = settings.shared;
+        const queue = syncQueueRef.current;
+        // A settings change still waiting to upload wins over the server's older copy.
+        const shared = queue.some((op) => op.type === 'save_settings') ? null : settings.shared;
+        const currencySymbol = shared?.currencySymbol ? setCurrencySymbol(shared.currencySymbol) : undefined;
         setState((prev) => ({
           ...prev,
-          inventory,
-          readings,
-          purchases,
-          ...(medChanges ? { medChanges } : {}),
+          // Server copy, with this phone's not-yet-uploaded changes kept on top.
+          ...overlayPending(
+            { inventory, readings: remote.readings!, purchases: remote.purchases!, medChanges: medChanges ?? prev.medChanges ?? [] },
+            prev,
+            queue
+          ),
           // Targets and patient details come from the server, the same on every phone.
           ...(shared && shared.bpSystolic && shared.bpDiastolic && shared.fastingMax && shared.postMealMax
             ? {
@@ -408,7 +471,7 @@ export function useCareData() {
             : {}),
           ...(shared?.patientName ? { patientName: shared.patientName } : {}),
           ...(shared?.clinicInfo !== undefined ? { clinicInfo: shared.clinicInfo } : {}),
-          ...(shared?.currencySymbol ? { currencySymbol: setCurrencySymbol(shared.currencySymbol) } : {}),
+          ...(currencySymbol ? { currencySymbol } : {}),
         }));
         setLastSyncedAt(new Date().toISOString());
         setCollectionsMissing(false);
@@ -431,10 +494,17 @@ export function useCareData() {
     const role = getCareSession()?.role;
     // After a failure, wait before retrying automatically (no tight retry loop).
     if (!manual && Date.now() < retryAfterRef.current) return;
-    if (isFlushingRef.current || !role || (role === 'viewer' && !viewerCanEditNow()) || !navigator.onLine) {
-      return;
-    }
+    if (isFlushingRef.current || !role || !navigator.onLine) return;
     if (syncQueue.length === 0) return;
+    if (role === 'viewer' && !viewerCanEditNow()) {
+      // The access window lives on the server: read it again before giving up.
+      const settings = await fetchAppSettings();
+      setViewerEditUntil(settings.viewerEditUntil);
+      if (!viewerCanEditNow()) {
+        setSyncError('Some entries are waiting to upload. A caregiver needs to turn on “Let viewers log entries” for them to be saved.');
+        return;
+      }
+    }
 
     isFlushingRef.current = true;
     setIsSyncing(true);
@@ -442,10 +512,16 @@ export function useCareData() {
 
     const remaining: PendingSyncOperation[] = [];
     let failed = false;
+    let refused = 0;
 
     for (const op of syncQueue) {
-      if (failed || getCareSession()?.role !== role || (op.type === 'delete_reading' && role !== 'admin')) {
+      // Another person's waiting change (shared phone): keep it for when they sign in again.
+      if (failed || getCareSession()?.role !== role || (op.owner && op.owner !== getCareSession()?.email)) {
         remaining.push(op);
+        continue;
+      }
+      if ((op.type === 'delete_reading' || op.type === 'save_settings') && role !== 'admin') {
+        refused += 1; // only admins may do this; the server would refuse it forever
         continue;
       }
       try {
@@ -492,6 +568,11 @@ export function useCareData() {
           }
         }
       } catch (err) {
+        if (isRejectedError(err) && !isCollectionMissingError(err)) {
+          // No permission or invalid data: retrying won't help, and it would block everything after it.
+          refused += 1;
+          continue;
+        }
         failed = true;
         remaining.push(op);
         retryAfterRef.current = Date.now() + 30_000;
@@ -512,6 +593,13 @@ export function useCareData() {
     setSyncQueue((current) => [...remaining, ...current.filter((op) => !processed.has(op.id))]);
     pendingRef.current += remaining.length - syncQueue.length;
     if (!failed) retryAfterRef.current = 0;
+    if (refused > 0) {
+      setSyncError(
+        refused === 1
+          ? 'One change could not be saved because the server refused it (no permission). It has been removed from this phone.'
+          : `${refused} changes could not be saved because the server refused them (no permission). They have been removed from this phone.`
+      );
+    }
     setIsSyncing(false);
     isFlushingRef.current = false;
     if (pendingRef.current === 0) void syncFromPocketBase(true);
@@ -520,8 +608,8 @@ export function useCareData() {
   // Auto-flush queue when online or authenticated
   useEffect(() => {
     const handleOnline = () => {
-      if (pendingRef.current === 0) void syncFromPocketBase();
-      else void flushSyncQueue();
+      if (pendingRef.current > 0) void flushSyncQueue();
+      void syncFromPocketBase();
     };
     window.addEventListener('online', handleOnline);
     if (navigator.onLine && isAuthenticated && syncQueue.length > 0) {
@@ -542,10 +630,19 @@ export function useCareData() {
     };
     const unsubscribe = pb.authStore.onChange(updateSession, true);
     window.addEventListener('focus', updateSession);
+    let lastAuthRefresh = 0;
+    const keepSignedIn = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - lastAuthRefresh < 3_600_000) return;
+      lastAuthRefresh = Date.now();
+      void refreshAuthIfNeeded();
+    };
+    keepSignedIn();
+    document.addEventListener('visibilitychange', keepSignedIn);
     if (getCareSession() && navigator.onLine) void syncFromPocketBase();
     return () => {
       unsubscribe();
       window.removeEventListener('focus', updateSession);
+      document.removeEventListener('visibilitychange', keepSignedIn);
     };
   }, [syncFromPocketBase]);
 
@@ -558,7 +655,7 @@ export function useCareData() {
     const refreshSoon = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        if (navigator.onLine && pendingRef.current === 0) void syncFromPocketBase();
+        if (navigator.onLine) void syncFromPocketBase();
       }, 600);
     };
     const onVisible = () => {
@@ -754,15 +851,19 @@ export function useCareData() {
         if (!target || input.quantity <= 0) return { next: prev, result: { createdPurchase: null, updatedItem: null } };
 
         const purchaseDate = input.date || today;
-        const currentEffective = getEffectiveRemainingStock(target);
-        let consumedSincePurchase = 0;
-        if (isGlucoseSupply(target)) {
-          consumedSincePurchase = prev.readings.filter((r) => r.glucoseMmol !== undefined && r.timestamp.slice(0, 10) >= purchaseDate).length;
-        } else if (!target.isAsNeeded && target.dailyUsage > 0) {
-          consumedSincePurchase = daysBetweenDates(purchaseDate, today) * target.dailyUsage;
+        let nextStock: number;
+        if (isGlucoseSupply(target) || target.isAsNeeded || !target.active || target.dailyUsage <= 0 || !target.baselineDate) {
+          // Count already reflects every use (strips/lancets go down with each sugar reading).
+          nextStock = getEffectiveRemainingStock(target) + input.quantity;
+        } else {
+          // Daily medicine: what was left on the purchase day, plus the pack, minus the
+          // doses taken since then. Days with nothing left before the purchase aren't counted.
+          const base = target.baselineStock ?? target.current;
+          const from = purchaseDate > target.baselineDate ? purchaseDate : target.baselineDate;
+          const leftOnPurchaseDay = Math.max(0, base - daysBetweenDates(target.baselineDate, from) * target.dailyUsage);
+          nextStock = Math.max(0, leftOnPurchaseDay + input.quantity - daysBetweenDates(from, today) * target.dailyUsage);
         }
-        const netAdded = Math.max(0, Math.round((input.quantity - consumedSincePurchase) * 10) / 10);
-        const nextStock = Math.round((currentEffective + netAdded) * 10) / 10;
+        nextStock = Math.round(nextStock * 10) / 10;
 
         const purchase: PurchaseRecord = {
           id: purchaseId,

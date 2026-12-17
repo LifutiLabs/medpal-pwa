@@ -95,6 +95,19 @@ export function getCurrentLocalDateTimeInput(): string {
   return getCatNowInfo().isoLocal;
 }
 
+/**
+ * True when a medicine's schedule text was written by the app from the doses
+ * (e.g. "Morning: 1 · Evening: 1 • 2/day"), not typed as instructions by a person.
+ * Such text goes stale when doses change, so it is never shown or kept as instructions.
+ */
+export function isAutoScheduleText(text?: string): boolean {
+  const t = (text ?? '').trim();
+  if (!t) return true;
+  if (t.includes('/day')) return true;
+  if (['Apply as needed', 'As needed', 'Daily schedule'].includes(t)) return true;
+  return /^(Morning|Noon|Evening): [\d½¼¾.]+( · (Morning|Noon|Evening): [\d½¼¾.]+)*$/.test(t);
+}
+
 export function formatScheduleSummary(cfg?: DailyScheduleConfig, isAsNeeded?: boolean): string {
   if (isAsNeeded) return 'Apply as needed';
   if (!cfg) return 'Daily schedule';
@@ -258,10 +271,11 @@ export function evaluateBloodGlucose(
 }
 
 export function daysBetweenDates(startYmd: string, endYmd: string): number {
-  const s = new Date(`${startYmd}T00:00:00`);
-  const e = new Date(`${endYmd}T00:00:00`);
-  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return 0;
-  return Math.max(0, Math.floor((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24)));
+  // Calendar dates compared in UTC, so daylight-saving changes on the phone can't drop a day.
+  const s = Date.parse(`${startYmd}T00:00:00Z`);
+  const e = Date.parse(`${endYmd}T00:00:00Z`);
+  if (Number.isNaN(s) || Number.isNaN(e)) return 0;
+  return Math.max(0, Math.round((e - s) / 86_400_000));
 }
 
 export function getEffectiveRemainingStock(item: InventoryItem): number {

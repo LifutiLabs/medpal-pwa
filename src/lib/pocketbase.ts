@@ -56,6 +56,46 @@ export function isRecordGoneError(err: unknown): boolean {
   return errStatus(err) === 404 && !isCollectionMissingError(err);
 }
 
+/** The server refused the change itself (no permission, invalid data): retrying won't help. */
+export function isRejectedError(err: unknown): boolean {
+  const status = errStatus(err);
+  return status === 400 || status === 403;
+}
+
+/** Server id of the record whose `field` equals `value`, or null if there isn't one. */
+async function findIdByKey(collection: string, field: string, value: string): Promise<string | null> {
+  try {
+    const row = await pb.collection(collection).getFirstListItem(pb.filter(`${field} = {:value}`, { value }));
+    return row.id;
+  } catch (err) {
+    if (isRecordGoneError(err)) return null;
+    throw err; // network/server problem: let the queue retry later
+  }
+}
+
+/**
+ * Creates a record only if one with the same key isn't already there, so a retry
+ * after a lost reply (common on mobile data) never makes a duplicate.
+ */
+async function createOnce(collection: string, keyField: string, payload: Record<string, unknown>): Promise<string> {
+  const existing = await findIdByKey(collection, keyField, String(payload[keyField]));
+  if (existing) return existing;
+  const created = await pb.collection(collection).create(payload);
+  return created.id;
+}
+
+/** Keeps the sign-in fresh so people aren't signed out after the token's lifetime. */
+export async function refreshAuthIfNeeded(): Promise<void> {
+  if (!POCKETBASE_URL || !pb.authStore.isValid || !navigator.onLine) return;
+  try {
+    await pb.collection('users').authRefresh();
+  } catch (err) {
+    // 401/403/404: the account was removed or blocked; sign out cleanly.
+    const status = errStatus(err);
+    if (status === 401 || status === 403 || status === 404) pb.authStore.clear();
+  }
+}
+
 export function getPocketBase(): PocketBase {
   return pb;
 }
@@ -250,7 +290,7 @@ export async function fetchMedChangesFromPocketBase(): Promise<MedicationChange[
 export async function pushMedChangeToPocketBase(change: MedicationChange): Promise<string | undefined> {
   if (!getCareSession()) return undefined;
   const userId = getAuthUserId();
-  const created = await pb.collection('medication_changes').create({
+  return createOnce('medication_changes', 'change_key', {
     change_key: change.id,
     item_key: change.itemId,
     item_name: change.itemName,
@@ -259,14 +299,13 @@ export async function pushMedChangeToPocketBase(change: MedicationChange): Promi
     details: JSON.stringify(change.details),
     ...(userId ? { user: userId } : {}),
   });
-  return created.id;
 }
 
 export async function pushReadingToPocketBase(reading: HealthReading): Promise<string | undefined> {
   if (!getCareSession()) return undefined;
   const userId = getAuthUserId();
 
-  const created = await pb.collection('health_records').create({
+  return createOnce('health_records', 'record_key', {
     record_key: reading.id,
     recorded_at: reading.timestamp,
     systolic: reading.systolic ?? null,
@@ -278,7 +317,6 @@ export async function pushReadingToPocketBase(reading: HealthReading): Promise<s
     notes: reading.notes ?? '',
     ...(userId ? { user: userId } : {}),
   });
-  return created.id;
 }
 
 export async function deleteReadingFromPocketBase(
@@ -295,13 +333,12 @@ export async function deleteReadingFromPocketBase(
     return;
   }
   if (recordKey) {
+    const id = await findIdByKey('health_records', 'record_key', recordKey); // network errors retry later
+    if (!id) return; // already absent on the server
     try {
-      const match = await pb
-        .collection('health_records')
-        .getFirstListItem(`record_key="${recordKey}"`);
-      await pb.collection('health_records').delete(match.id);
-    } catch {
-      // already absent on server
+      await pb.collection('health_records').delete(id);
+    } catch (err) {
+      if (!isRecordGoneError(err)) throw err;
     }
   }
 }
@@ -376,23 +413,21 @@ export async function upsertMedicationInPocketBase(item: InventoryItem, fields?:
     }
   }
 
-  try {
-    const existing = await pb
-      .collection('medications')
-      .getFirstListItem(`item_key="${item.id}"`);
-    await pb.collection('medications').update(existing.id, patch);
-    return existing.id;
-  } catch {
-    const created = await pb.collection('medications').create(payload);
-    return created.id;
+  // Only create when the server says there's no such medicine; any other error retries later.
+  const existingId = await findIdByKey('medications', 'item_key', item.id);
+  if (existingId) {
+    await pb.collection('medications').update(existingId, patch);
+    return existingId;
   }
+  const created = await pb.collection('medications').create(payload);
+  return created.id;
 }
 
 export async function pushPurchaseToPocketBase(purchase: PurchaseRecord): Promise<string | undefined> {
   if (!getCareSession()) return undefined;
   const userId = getAuthUserId();
 
-  const created = await pb.collection('medication_purchases').create({
+  return createOnce('medication_purchases', 'purchase_key', {
     purchase_key: purchase.id,
     purchase_date: purchase.date,
     item_key: purchase.itemId,
@@ -403,7 +438,6 @@ export async function pushPurchaseToPocketBase(purchase: PurchaseRecord): Promis
     source: purchase.source,
     ...(userId ? { user: userId } : {}),
   });
-  return created.id;
 }
 
 export async function seedInitialDataToPocketBase(state: CareCompanionState): Promise<{

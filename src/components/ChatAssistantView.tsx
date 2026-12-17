@@ -99,6 +99,14 @@ function buildInitialGreeting(preferredName: string, inventory: InventoryItem[])
   return initial;
 }
 
+/** A chosen time later than now means last night (e.g. 22:30 entered at 00:20), never the future. */
+function readingTimestamp(todayYmd: string, nowHm: string, chosenHm: string): string {
+  if (chosenHm <= nowHm) return `${todayYmd}T${chosenHm}`;
+  const d = new Date(`${todayYmd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return `${d.toISOString().slice(0, 10)}T${chosenHm}`;
+}
+
 export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
   preferredName,
   inventory,
@@ -242,7 +250,7 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
     }
     const nowCat = getCatNowInfo(preferredName);
     const chosenTime = readingTimeInput || nowCat.hm;
-    const timestamp = `${nowCat.ymd}T${chosenTime}`;
+    const timestamp = readingTimestamp(nowCat.ymd, nowCat.hm, chosenTime);
 
     onAddReading({
       timestamp,
@@ -276,7 +284,7 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
     }
     const nowCat = getCatNowInfo(preferredName);
     const chosenTime = readingTimeInput || nowCat.hm;
-    const timestamp = `${nowCat.ymd}T${chosenTime}`;
+    const timestamp = readingTimestamp(nowCat.ymd, nowCat.hm, chosenTime);
 
     onAddReading({ timestamp, systolic: Math.round(sys), diastolic: Math.round(dia), contextLabel: 'Blood pressure check', deductSupplies: false });
 
@@ -298,7 +306,7 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
     }
     const nowCat = getCatNowInfo(preferredName);
     const chosenTime = readingTimeInput || nowCat.hm;
-    const timestamp = `${nowCat.ymd}T${chosenTime}`;
+    const timestamp = readingTimestamp(nowCat.ymd, nowCat.hm, chosenTime);
 
     onAddReading({ timestamp, weightKg: Math.round(wt * 10) / 10, contextLabel: 'Weight check', deductSupplies: false });
 

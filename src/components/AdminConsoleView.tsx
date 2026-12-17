@@ -17,7 +17,7 @@ import { toast } from 'sonner';
 import { isDemoId } from '../data/demoData';
 import type { MedicationScheduleUpdate, NewMedicationInput } from '../hooks/useCareData';
 import type { CareCompanionState, InventoryItem } from '../types/health';
-import { assessInventoryItem, formatQuantity } from '../utils/clinical';
+import { assessInventoryItem, formatQuantity, getCatNowInfo, isAutoScheduleText } from '../utils/clinical';
 import { exportAllAsCSV } from '../utils/exportImport';
 import { PurchaseHistory, VitalsHistory } from './CareHistory';
 import { ChangeLog } from './ChangeLog';
@@ -206,7 +206,7 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
                 .map((part) => (
                   <span key={part} className="rounded-lg bg-primary-container/60 px-2.5 py-1 text-sm font-semibold text-on-primary-container">{part}</span>
                 ))}
-              {item.schedule && !item.schedule.includes('/day') && <span className="px-1 py-1 text-sm text-on-surface-variant">{item.schedule}</span>}
+              {!isAutoScheduleText(item.schedule) && <span className="px-1 py-1 text-sm text-on-surface-variant">{item.schedule}</span>}
             </div>
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between gap-2 text-sm">
@@ -344,7 +344,12 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
           <ViewerAccessCard until={viewerEditUntil} onChange={onViewerEditUntilChange} available={isAuthenticated} />
 
 
-          <HealthTargetsForm state={state} onSetHealthTargets={onSetHealthTargets} />
+          {/* Re-created when the server's targets arrive, so it never saves stale defaults. */}
+          <HealthTargetsForm
+            key={`${state.bpTarget.systolic}/${state.bpTarget.diastolic}/${state.glucoseTargets.fastingMax}/${state.glucoseTargets.postMealMax}/${state.weightTargetKg ?? ''}`}
+            state={state}
+            onSetHealthTargets={onSetHealthTargets}
+          />
 
           <CurrencyCard symbol={currencySymbol} onSave={onSetCurrencySymbol} />
 
@@ -422,11 +427,8 @@ function ViewerAccessCard({ until, onChange, available }: { until: string | null
       setBusy(false);
     }
   };
-  const endOfToday = () => {
-    const d = new Date();
-    d.setHours(23, 59, 0, 0);
-    return d;
-  };
+  // "Tonight" means 23:59 in Zambia (CAT, UTC+2), whatever time zone this phone is in.
+  const endOfToday = () => new Date(`${getCatNowInfo().ymd}T23:59:00+02:00`);
   const btn = 'min-h-[52px] rounded-xl border border-outline-variant px-4 text-base font-semibold text-on-surface hover:bg-surface-container disabled:opacity-40';
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-outline-variant bg-surface p-5">
@@ -437,7 +439,7 @@ function ViewerAccessCard({ until, onChange, available }: { until: string | null
         </p>
       </div>
       <p className={`rounded-xl px-4 py-3 text-base font-semibold ${open ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container text-on-surface-variant'}`} role="status">
-        {open ? `Open until ${new Date(untilMs).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Closed: viewers can only look'}
+        {open ? `Open until ${new Date(untilMs).toLocaleString([], { timeZone: 'Africa/Lusaka', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Closed: viewers can only look'}
       </p>
       {!available ? (
         <p className="text-sm text-on-surface-variant">Sign in to the server to change this.</p>

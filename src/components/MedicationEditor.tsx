@@ -5,6 +5,7 @@ import type { DailyScheduleConfig, InventoryItem, MedicationCategory, Medication
 import { ChangeLog } from './ChangeLog';
 import { resizeImageToDataUrl } from '../utils/photo';
 import { formatAmount, MedThumb } from './MedThumb';
+import { isAutoScheduleText } from '../utils/clinical';
 
 export const MED_CATEGORIES: MedicationCategory[] = ['Diabetes', 'Blood Pressure', 'Cholesterol', 'Nerve Pain', 'Supplies & Devices', 'Other'];
 const UNITS = ['tablets', 'capsules', 'tubes', 'bottles', 'strips', 'lancets', 'ml'];
@@ -57,7 +58,7 @@ export function MedicationEditor({ item, onSave, onClose, history = [] }: Props)
     dose: item?.dose ?? '',
     category: item?.category ?? 'Diabetes',
     unit: item?.unit ?? 'tablets',
-    instructions: item?.schedule ?? '',
+    instructions: isAutoScheduleText(item?.schedule) ? '' : (item?.schedule ?? ''),
     active: item?.active ?? true,
     isAsNeeded: item?.isAsNeeded ?? false,
     scheduleConfig: item?.scheduleConfig ?? { morning: 1, noon: 0, evening: 0 },

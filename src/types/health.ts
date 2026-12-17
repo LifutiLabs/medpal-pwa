@@ -118,6 +118,8 @@ export interface PendingSyncOperation {
   /** upsert_medication only: the fields this change touched. Absent = whole record (new medicine). */
   fields?: string[];
   createdAt: string;
+  /** Email of the signed-in person who made the change; only they upload it. */
+  owner?: string;
 }
 
 export interface CareCompanionState {
