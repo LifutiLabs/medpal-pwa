@@ -498,18 +498,68 @@ export function viewerCanEditNow(): boolean {
   return viewerEditUntilMs > Date.now();
 }
 
-/** Reads the shared setting; quietly returns null on older servers without the collection. */
-export async function fetchViewerEditUntil(): Promise<string | null> {
-  if (!getCareSession()) return null;
+/** Care settings shared by every phone (Caregiver admin → Setup). */
+export interface SharedSettings {
+  bpSystolic: number;
+  bpDiastolic: number;
+  fastingMax: number;
+  postMealMax: number;
+  weightGoal?: number;
+  patientName?: string;
+  clinicInfo?: string;
+}
+
+/**
+ * Reads the single app_settings row: temporary viewer access and the shared care
+ * settings. `shared` is null until an admin has saved targets (or on older servers).
+ */
+export async function fetchAppSettings(): Promise<{ viewerEditUntil: string | null; shared: SharedSettings | null }> {
+  if (!getCareSession()) return { viewerEditUntil: null, shared: null };
   try {
     const rows = await pb.collection('app_settings').getList(1, 1, { sort: '-updated' });
-    const value = String((rows.items[0] as Record<string, unknown> | undefined)?.viewer_edit_until || '');
-    viewerEditUntilMs = value ? Date.parse(value.replace(' ', 'T')) || 0 : 0;
-    return value || null;
+    const r = (rows.items[0] as Record<string, unknown> | undefined) ?? {};
+    const until = String(r.viewer_edit_until || '');
+    viewerEditUntilMs = until ? Date.parse(until.replace(' ', 'T')) || 0 : 0;
+    const n = (k: string) => (typeof r[k] === 'number' && (r[k] as number) > 0 ? (r[k] as number) : undefined);
+    const shared: SharedSettings | null =
+      n('bp_systolic') && n('bp_diastolic') && n('fasting_max') && n('post_meal_max')
+        ? {
+            bpSystolic: n('bp_systolic')!,
+            bpDiastolic: n('bp_diastolic')!,
+            fastingMax: n('fasting_max')!,
+            postMealMax: n('post_meal_max')!,
+            weightGoal: n('weight_goal'),
+            patientName: typeof r.patient_name === 'string' ? r.patient_name : undefined,
+            clinicInfo: typeof r.clinic_info === 'string' ? r.clinic_info : undefined,
+          }
+        : null;
+    return { viewerEditUntil: until || null, shared };
   } catch {
     viewerEditUntilMs = 0;
-    return null;
+    return { viewerEditUntil: null, shared: null };
   }
+}
+
+/** Reads the shared setting; quietly returns null on older servers without the collection. */
+export async function fetchViewerEditUntil(): Promise<string | null> {
+  return (await fetchAppSettings()).viewerEditUntil;
+}
+
+/** Admin only (enforced by the collection rules). */
+export async function saveSharedSettings(settings: SharedSettings): Promise<void> {
+  const payload: Record<string, unknown> = {
+    bp_systolic: settings.bpSystolic,
+    bp_diastolic: settings.bpDiastolic,
+    fasting_max: settings.fastingMax,
+    post_meal_max: settings.postMealMax,
+    weight_goal: settings.weightGoal ?? 0,
+    updated_by: getCareSession()?.name ?? '',
+  };
+  if (settings.patientName !== undefined) payload.patient_name = settings.patientName;
+  if (settings.clinicInfo !== undefined) payload.clinic_info = settings.clinicInfo;
+  const rows = await pb.collection('app_settings').getList(1, 1, { sort: '-updated' });
+  if (rows.items[0]) await pb.collection('app_settings').update(rows.items[0].id, payload);
+  else await pb.collection('app_settings').create(payload);
 }
 
 /** Admin only (enforced by the collection rules). Pass null to switch access off. */

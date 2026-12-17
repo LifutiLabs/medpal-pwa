@@ -29,6 +29,76 @@
         "presentable": false
       },
       {
+        "id": "as_bp_systolic",
+        "name": "bp_systolic",
+        "type": "number",
+        "required": false,
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "onlyInt": false
+      },
+      {
+        "id": "as_bp_diastolic",
+        "name": "bp_diastolic",
+        "type": "number",
+        "required": false,
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "onlyInt": false
+      },
+      {
+        "id": "as_fasting_max",
+        "name": "fasting_max",
+        "type": "number",
+        "required": false,
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "onlyInt": false
+      },
+      {
+        "id": "as_post_meal_max",
+        "name": "post_meal_max",
+        "type": "number",
+        "required": false,
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "onlyInt": false
+      },
+      {
+        "id": "as_weight_goal",
+        "name": "weight_goal",
+        "type": "number",
+        "required": false,
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "onlyInt": false
+      },
+      {
+        "id": "as_patient_name",
+        "name": "patient_name",
+        "type": "text",
+        "required": false,
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "max": 200
+      },
+      {
+        "id": "as_clinic_info",
+        "name": "clinic_info",
+        "type": "text",
+        "required": false,
+        "system": false,
+        "hidden": false,
+        "presentable": false,
+        "max": 200
+      },
+      {
         "id": "as_created",
         "name": "created",
         "type": "autodate",

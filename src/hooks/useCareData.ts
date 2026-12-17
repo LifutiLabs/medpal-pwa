@@ -18,8 +18,11 @@ import {
   seedInitialDataToPocketBase,
   upsertMedicationInPocketBase,
   subscribeToCareChanges,
-  fetchViewerEditUntil,
+  
   viewerCanEditNow,
+  fetchAppSettings,
+  saveSharedSettings,
+  type SharedSettings,
 } from '../lib/pocketbase';
 import {
   AppThemeId,
@@ -387,9 +390,26 @@ export function useCareData() {
         const { readings, purchases } = remote;
         // A successful fetch is the cache refresh: local state is replaced with
         // the authoritative server copy, so no manual cache reset is needed.
-        const [medChanges, editUntil] = await Promise.all([fetchMedChangesFromPocketBase(), fetchViewerEditUntil()]);
-        setViewerEditUntil(editUntil);
-        setState((prev) => ({ ...prev, inventory, readings, purchases, ...(medChanges ? { medChanges } : {}) }));
+        const [medChanges, settings] = await Promise.all([fetchMedChangesFromPocketBase(), fetchAppSettings()]);
+        setViewerEditUntil(settings.viewerEditUntil);
+        const shared = settings.shared;
+        setState((prev) => ({
+          ...prev,
+          inventory,
+          readings,
+          purchases,
+          ...(medChanges ? { medChanges } : {}),
+          // Targets and patient details come from the server, the same on every phone.
+          ...(shared
+            ? {
+                bpTarget: { systolic: shared.bpSystolic, diastolic: shared.bpDiastolic },
+                glucoseTargets: { ...prev.glucoseTargets, fastingMax: shared.fastingMax, postMealMax: shared.postMealMax },
+                weightTargetKg: shared.weightGoal,
+                ...(shared.patientName !== undefined ? { patientName: shared.patientName || prev.patientName } : {}),
+                ...(shared.clinicInfo !== undefined ? { clinicInfo: shared.clinicInfo } : {}),
+              }
+            : {}),
+        }));
         setLastSyncedAt(new Date().toISOString());
         setCollectionsMissing(false);
         schemaMissingRef.current = false;
@@ -459,6 +479,8 @@ export function useCareData() {
               medChanges: (prev.medChanges ?? []).map((x) => (x.id === c.id ? { ...x, pbId } : x)),
             }));
           }
+        } else if (op.type === 'save_settings') {
+          await saveSharedSettings(op.payload as SharedSettings);
         } else if (op.type === 'upsert_medication') {
           const item = op.payload as InventoryItem;
           const pbId = await upsertMedicationInPocketBase(item, op.fields);
@@ -619,8 +641,19 @@ export function useCareData() {
         weightTargetKg: targets.weightTargetKg,
         spo2Min: targets.spo2Min,
       }));
+      // Saved on the server so every phone uses the same targets (queued if offline).
+      enqueueSync({
+        type: 'save_settings',
+        payload: {
+          bpSystolic: targets.bpSystolic,
+          bpDiastolic: targets.bpDiastolic,
+          fastingMax: targets.fastingMax,
+          postMealMax: targets.postMealMax,
+          weightGoal: targets.weightTargetKg,
+        } satisfies SharedSettings,
+      });
     },
-    []
+    [enqueueSync]
   );
 
   const seedPocketBase = useCallback(async () => {

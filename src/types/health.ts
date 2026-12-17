@@ -113,7 +113,7 @@ export type UserRole = 'admin' | 'editor' | 'viewer';
 
 export interface PendingSyncOperation {
   id: string;
-  type: 'create_reading' | 'delete_reading' | 'create_purchase' | 'upsert_medication' | 'create_med_change';
+  type: 'create_reading' | 'delete_reading' | 'create_purchase' | 'upsert_medication' | 'create_med_change' | 'save_settings';
   payload: unknown;
   /** upsert_medication only: the fields this change touched. Absent = whole record (new medicine). */
   fields?: string[];
