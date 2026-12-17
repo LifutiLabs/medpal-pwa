@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChartNoAxesCombined, ChevronDown, Droplets, HeartPulse, NotebookPen, Pill, Printer, Scale, Share2 } from 'lucide-react';
 import type { CareCompanionState, HealthReading, InventoryItem } from '../types/health';
-import { assessInventoryItem, evaluateBloodGlucose, evaluateBloodPressure, formatQuantity, formatReadableDateTime, isAutoScheduleText } from '../utils/clinical';
+import { assessInventoryItem, evaluateBloodGlucose, evaluateBloodPressure, formatQuantity, formatReadableDateTime, getCatNowInfo, isAutoScheduleText } from '../utils/clinical';
 import { ClinicalCharts } from './ClinicalCharts';
 import { PurchaseHistory } from './CareHistory';
 import { formatAmount, MedThumb } from './MedThumb';
@@ -18,6 +18,25 @@ const pillClass: Record<Tone, string> = {
 
 function StatusPill({ tone, children }: { tone: Tone; children: string }) {
   return <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-bold ${pillClass[tone]}`}>{children}</span>;
+}
+
+/** "Today", "Yesterday" or a short date, in Zambia time. */
+function dayLabel(timestamp: string): string {
+  const ymd = timestamp.slice(0, 10);
+  const today = getCatNowInfo().ymd;
+  const yesterday = getCatNowInfo('', new Date(Date.now() - 86_400_000)).ymd;
+  if (ymd === today) return 'Today';
+  if (ymd === yesterday) return 'Yesterday';
+  return formatReadableDateTime(ymd);
+}
+
+function groupByDay(rows: HealthReading[]): Array<[string, HealthReading[]]> {
+  const groups = new Map<string, HealthReading[]>();
+  for (const r of rows) {
+    const day = r.timestamp.slice(0, 10);
+    groups.set(day, [...(groups.get(day) ?? []), r]);
+  }
+  return [...groups.entries()];
 }
 
 function describeEntry(r: HealthReading): { icon: typeof HeartPulse; text: string } {
@@ -207,36 +226,61 @@ export function MyStatsView({ state, reportState, onShare, sampleDataOn }: { sta
             )}
           </section>
 
-          <section aria-labelledby="entries-title" className="flex flex-col gap-3">
-            <h2 id="entries-title" className="font-headline text-xl font-bold">Recent entries</h2>
+          {/* Quiet by default: the cards and charts above tell the story; this is the detail. */}
+          <details className="group rounded-2xl border border-outline-variant bg-surface">
+            <summary className="flex min-h-[56px] cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-semibold text-on-surface">
+                  Recent entries{sorted.length > 0 && <span className="font-normal text-on-surface-variant"> · {sorted.length}</span>}
+                </span>
+                {sorted[0] && (
+                  <span className="block truncate text-sm text-on-surface-variant">
+                    Latest: {describeEntry(sorted[0]).text}, {dayLabel(sorted[0].timestamp).toLowerCase()} at {sorted[0].timestamp.slice(11, 16)}
+                  </span>
+                )}
+              </span>
+              <ChevronDown className="size-5 shrink-0 text-on-surface-variant transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
             {sorted.length === 0 ? (
-              <p className="text-base text-on-surface-variant">Nothing logged yet.</p>
+              <p className="px-4 pb-4 text-base text-on-surface-variant">Nothing logged yet.</p>
             ) : (
-              <ul className="divide-y divide-outline-variant rounded-2xl border border-outline-variant bg-surface">
-                {entries.map((r) => {
-                  const { icon: Icon, text } = describeEntry(r);
-                  return (
-                    <li key={r.id} className="flex items-start gap-3 px-4 py-3">
-                      <Icon className="mt-1 size-5 shrink-0 text-primary" aria-hidden="true" />
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-on-surface [overflow-wrap:anywhere]">{text}</p>
-                        <p className="text-sm text-on-surface-variant">
-                          {formatReadableDateTime(r.timestamp)}
-                          {r.contextLabel && r.contextLabel !== 'Note' ? ` · ${r.contextLabel}` : ''}
-                        </p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+              <div className="border-t border-outline-variant px-4 pb-3">
+                {groupByDay(entries).map(([day, rows]) => (
+                  <div key={day}>
+                    <h3 className="pt-3 pb-1 text-sm font-semibold text-on-surface-variant">{dayLabel(rows[0].timestamp)}</h3>
+                    <ul>
+                      {rows.map((r) => {
+                        const { icon: Icon, text } = describeEntry(r);
+                        return (
+                          <li key={r.id} className="flex items-center gap-3 py-1.5">
+                            <Icon className="size-4 shrink-0 text-on-surface-variant" aria-hidden="true" />
+                            <span className="min-w-0 flex-1 truncate text-base text-on-surface">
+                              {text}
+                              {r.contextLabel && r.contextLabel !== 'Note' && !/check$/i.test(r.contextLabel) && (
+                                <span className="text-sm text-on-surface-variant"> · {r.contextLabel}</span>
+                              )}
+                            </span>
+                            <span className="shrink-0 font-mono text-sm tabular-nums text-on-surface-variant">{r.timestamp.slice(11, 16)}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
+                {sorted.length > 8 && (
+                  <button
+                    type="button"
+                    className="mt-2 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl text-base font-semibold text-primary hover:bg-surface-container"
+                    aria-expanded={showAllEntries}
+                    onClick={() => setShowAllEntries(!showAllEntries)}
+                  >
+                    {showAllEntries ? 'Show fewer' : `Show all ${sorted.length}`}
+                    <ChevronDown className={`size-5 ${showAllEntries ? 'rotate-180' : ''}`} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
             )}
-            {sorted.length > 8 && (
-              <button type="button" className="care-button" aria-expanded={showAllEntries} onClick={() => setShowAllEntries(!showAllEntries)}>
-                {showAllEntries ? 'Show fewer' : `Show all ${sorted.length} entries`}
-                <ChevronDown className={`size-5 ${showAllEntries ? 'rotate-180' : ''}`} aria-hidden="true" />
-              </button>
-            )}
-          </section>
+          </details>
         </>
       ) : (
         <section aria-labelledby="medicine-list" className="flex min-w-0 flex-col gap-4">

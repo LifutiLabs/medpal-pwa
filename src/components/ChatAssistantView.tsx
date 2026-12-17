@@ -65,6 +65,33 @@ const fieldClass =
 const saveBtn =
   'min-h-[60px] w-full rounded-2xl bg-primary px-6 text-lg font-bold text-on-primary hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
+/** Keeps only digits and one dot (a comma typed by habit becomes a dot). */
+function cleanDecimal(raw: string, maxDecimals: number): string {
+  let v = raw.replace(/,/g, '.').replace(/[^0-9.]/g, '');
+  const dot = v.indexOf('.');
+  if (dot !== -1) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '').slice(0, maxDecimals);
+  return v.slice(0, 7);
+}
+
+/** Digits only. */
+function cleanInt(raw: string, maxLength: number): string {
+  return raw.replace(/[^0-9]/g, '').slice(0, maxLength);
+}
+
+/** Gentle line under an entry box: checks the number makes sense, never judges the reading. */
+function LiveHint({ tone, children }: { tone: 'ok' | 'check' | 'idle'; children: React.ReactNode }) {
+  return (
+    <p
+      aria-live="polite"
+      className={`min-h-[28px] text-center text-base ${
+        tone === 'check' ? 'font-semibold text-on-warning-container' : tone === 'ok' ? 'text-primary' : 'text-on-surface-variant'
+      }`}
+    >
+      {children}
+    </p>
+  );
+}
+
 function messageDate(message: ChatMessage): string {
   const millis = Number(message.id.match(/\d{13}/)?.[0]);
   return Number.isFinite(millis) ? getCatNowInfo('', new Date(millis)).ymd : '';
@@ -132,6 +159,7 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
   const [showTime, setShowTime] = useState(false);
   const conversationRef = useRef<HTMLDivElement | null>(null);
   const valueInputRef = useRef<HTMLInputElement>(null);
+  const diaInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const timer = setInterval(() => setCatClock(getCatNowInfo(preferredName)), 30000);
@@ -529,22 +557,54 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
         {(flow.type === 'sugar-value' || flow.type === 'weight-entry') && (
           <form onSubmit={flow.type === 'sugar-value' ? handleSaveSugar : handleSaveWeight} className="flex flex-col gap-3">
             <StepHeader title={flow.type === 'sugar-value' ? 'Blood sugar (mmol/L)' : 'Weight (kg)'} />
-            <input
-              ref={valueInputRef}
-              type="number"
-              inputMode="decimal"
-              step="0.1"
-              required
-              aria-label={flow.type === 'sugar-value' ? 'Blood sugar in mmol/L' : 'Weight in kilograms'}
-              min={flow.type === 'sugar-value' ? 1 : 25}
-              max={flow.type === 'sugar-value' ? 40 : 250}
-              value={flow.type === 'sugar-value' ? sugarInput : weightInput}
-              onChange={(e) => (flow.type === 'sugar-value' ? setSugarInput(e.target.value) : setWeightInput(e.target.value))}
-              placeholder={flow.type === 'sugar-value' ? '6.0' : '72.0'}
-              className={fieldClass}
-            />
-            {TimeRow}
-            <button type="submit" className={saveBtn}>Save</button>
+            {(() => {
+              const isSugar = flow.type === 'sugar-value';
+              const raw = isSugar ? sugarInput : weightInput;
+              const val = Number(raw);
+              const [lo, hi] = isSugar ? [1, 40] : [25, 250];
+              const unit = isSugar ? 'mmol/L' : 'kg';
+              const ready = raw !== '' && Number.isFinite(val) && val >= lo && val <= hi;
+              const lastWeight = !isSugar ? readings.find((r) => r.weightKg !== undefined)?.weightKg : undefined;
+              return (
+                <>
+                  <div className="flex items-center gap-3 rounded-2xl border-2 border-primary bg-surface px-4">
+                    <input
+                      ref={valueInputRef}
+                      type="text"
+                      inputMode="decimal"
+                      enterKeyHint="done"
+                      autoComplete="off"
+                      required
+                      aria-label={isSugar ? 'Blood sugar in mmol/L' : 'Weight in kilograms'}
+                      value={raw}
+                      onChange={(e) => (isSugar ? setSugarInput(cleanDecimal(e.target.value, 1)) : setWeightInput(cleanDecimal(e.target.value, 1)))}
+                      placeholder={isSugar ? '6.0' : lastWeight ? lastWeight.toFixed(1) : '72.0'}
+                      className="min-h-[60px] w-full min-w-0 bg-transparent text-center font-mono text-3xl font-bold text-on-surface tabular-nums focus:outline-none"
+                    />
+                    <span className="shrink-0 text-lg font-semibold text-on-surface-variant" aria-hidden="true">{unit}</span>
+                  </div>
+                  {raw === '' ? (
+                    lastWeight ? (
+                      <button type="button" onClick={() => setWeightInput(lastWeight.toFixed(1))} className={chip}>
+                        Same as last time · {lastWeight.toFixed(1)} kg
+                      </button>
+                    ) : (
+                      <LiveHint tone="idle">{isSugar ? 'Type the number shown on your meter.' : 'Type the number shown on the scale.'}</LiveHint>
+                    )
+                  ) : ready ? (
+                    <LiveHint tone="ok">Ready to save: {val.toFixed(1)} {unit}</LiveHint>
+                  ) : (
+                    <LiveHint tone="check">
+                      {isSugar ? 'Blood sugar is usually between 1 and 40. Please check the number.' : 'Please check the number: weight should be between 25 and 250 kg.'}
+                    </LiveHint>
+                  )}
+                  {TimeRow}
+                  <button type="submit" disabled={!ready} className={`${saveBtn} disabled:opacity-40`}>
+                    {ready ? `Save ${val.toFixed(1)} ${unit}` : 'Save'}
+                  </button>
+                </>
+              );
+            })()}
           </form>
         )}
 
@@ -554,16 +614,72 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
             <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
               <label className="flex min-w-0 flex-col gap-1 text-base font-semibold text-on-surface-variant">
                 Top number
-                <input ref={valueInputRef} type="number" inputMode="numeric" min="50" max="260" required placeholder="120" value={sysInput} onChange={(e) => setSysInput(e.target.value)} className={fieldClass} />
+                <input
+                  ref={valueInputRef}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  enterKeyHint="next"
+                  autoComplete="off"
+                  required
+                  placeholder="120"
+                  value={sysInput}
+                  onChange={(e) => {
+                    const v = cleanInt(e.target.value, 3);
+                    setSysInput(v);
+                    // Top numbers have 3 digits (or 2 when low): move on by itself after 3.
+                    if (v.length === 3) diaInputRef.current?.focus();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      diaInputRef.current?.focus();
+                    }
+                  }}
+                  className={fieldClass}
+                />
               </label>
               <span className="pb-3 font-mono text-3xl text-on-surface-variant" aria-hidden="true">/</span>
               <label className="flex min-w-0 flex-col gap-1 text-base font-semibold text-on-surface-variant">
                 Bottom number
-                <input type="number" inputMode="numeric" min="30" max="160" required placeholder="80" value={diaInput} onChange={(e) => setDiaInput(e.target.value)} className={fieldClass} />
+                <input
+                  ref={diaInputRef}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  enterKeyHint="done"
+                  autoComplete="off"
+                  required
+                  placeholder="80"
+                  value={diaInput}
+                  onChange={(e) => setDiaInput(cleanInt(e.target.value, 3))}
+                  className={fieldClass}
+                />
               </label>
             </div>
-            {TimeRow}
-            <button type="submit" className={saveBtn}>Save</button>
+            {(() => {
+              const sys = Number(sysInput);
+              const dia = Number(diaInput);
+              const sysOk = sysInput !== '' && sys >= 50 && sys <= 260;
+              const diaOk = diaInput !== '' && dia >= 30 && dia <= 160;
+              const ready = sysOk && diaOk && sys > dia;
+              let hint: React.ReactNode;
+              if (!sysInput && !diaInput) hint = <LiveHint tone="idle">Type the two big numbers from your monitor.</LiveHint>;
+              else if (sysInput && !sysOk && sysInput.length >= 2) hint = <LiveHint tone="check">The top number is usually between 50 and 260. Please check it.</LiveHint>;
+              else if (diaInput && !diaOk && diaInput.length >= 2) hint = <LiveHint tone="check">The bottom number is usually between 30 and 160. Please check it.</LiveHint>;
+              else if (sysOk && diaOk && sys <= dia) hint = <LiveHint tone="check">The top number is usually the bigger one. Please check they’re the right way round.</LiveHint>;
+              else if (ready) hint = <LiveHint tone="ok">Ready to save: {sys}/{dia} mmHg</LiveHint>;
+              else hint = <LiveHint tone="idle">{sysOk ? 'Now the bottom number.' : 'Top number first.'}</LiveHint>;
+              return (
+                <>
+                  {hint}
+                  {TimeRow}
+                  <button type="submit" disabled={!ready} className={`${saveBtn} disabled:opacity-40`}>
+                    {ready ? `Save ${sys}/${dia}` : 'Save'}
+                  </button>
+                </>
+              );
+            })()}
           </form>
         )}
 
@@ -576,8 +692,10 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
             className="flex flex-col gap-3"
           >
             <StepHeader title="How many in the pack?" />
-            <input ref={valueInputRef} type="number" min="1" step="1" inputMode="numeric" required placeholder="0" aria-label="Pack quantity" value={customQtyInput} onChange={(e) => setCustomQtyInput(e.target.value)} className={fieldClass} />
-            <button type="submit" className={saveBtn}>Next</button>
+            <input ref={valueInputRef} type="text" inputMode="numeric" pattern="[0-9]*" enterKeyHint="next" autoComplete="off" required placeholder="0" aria-label="Pack quantity" value={customQtyInput} onChange={(e) => setCustomQtyInput(cleanInt(e.target.value, 4))} className={fieldClass} />
+            <button type="submit" disabled={!(Number(customQtyInput) > 0)} className={`${saveBtn} disabled:opacity-40`}>
+              {Number(customQtyInput) > 0 ? `Next · ${Number(customQtyInput)} in the pack` : 'Next'}
+            </button>
           </form>
         )}
 
@@ -592,7 +710,7 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
             <StepHeader title="How much did it cost?" />
             <div className="flex items-center gap-3 rounded-2xl border-2 border-primary bg-surface px-4">
               {getCurrencySymbol() && <span className="text-xl font-semibold text-primary" aria-hidden="true">{getCurrencySymbol()}</span>}
-              <input ref={valueInputRef} id="purchase-cost" aria-label="Cost" type="number" min="0" step="0.01" inputMode="decimal" placeholder="0.00" value={costInput} onChange={(e) => setCostInput(e.target.value)} className="min-h-[56px] w-full bg-transparent font-mono text-2xl font-bold text-on-surface tabular-nums focus:outline-none" />
+              <input ref={valueInputRef} id="purchase-cost" aria-label="Cost" type="text" inputMode="decimal" enterKeyHint="done" autoComplete="off" placeholder="0.00" value={costInput} onChange={(e) => setCostInput(cleanDecimal(e.target.value, 2))} className="min-h-[56px] w-full bg-transparent font-mono text-2xl font-bold text-on-surface tabular-nums focus:outline-none" />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => handleFinishPurchase(true)} className={chip}>Skip</button>
