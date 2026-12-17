@@ -1,5 +1,7 @@
 # MedPal Logger
 
+**Version 1.0.0**
+
 A senior-friendly, offline-capable PWA for logging blood pressure, blood sugar, weight and medicine purchases, with a caregiver admin and printable doctor reports. Backend: [PocketBase](https://pocketbase.io).
 
 ## Features
@@ -11,6 +13,7 @@ A senior-friendly, offline-capable PWA for logging blood pressure, blood sugar, 
 - **Offline-first:** entries queue on the device and sync when online; realtime updates from other devices.
 - **Self-updating:** installed apps update to the latest deploy when opened. Settings → Sync & updates → Refresh saves entries, pulls the latest data and reloads the newest version.
 - **Sample data:** made-up data that admins can switch on for demos; never synced.
+- **Personal settings (per phone):** text size, Light or Dark theme, your greeting name.
 
 ## Accessibility
 
@@ -25,6 +28,11 @@ Built for older adults: 18 px+ text with adjustable size, 56 px tap targets, no 
 3. **Build:** `pnpm install && pnpm build`, then serve `dist/` over HTTPS. Don't cache `index.html`, `sw.js` or `version.json` long-term.
 
 Development: `pnpm install && pnpm dev`
+
+## Known limitations (v1)
+
+- Chat conversations are stored on each phone, not per account; entries made in chat always sync.
+- Duplicate protection is done by the app (look up before create); the collections have no unique indexes yet.
 
 ## Tech stack
 
