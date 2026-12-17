@@ -115,7 +115,8 @@ export default function App() {
   };
 
   const share = async () => {
-    const latest = [...state.readings].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+    // Real data only: sample data is never shared.
+    const latest = [...realState.readings].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
     const bp = latest.find((r) => r.systolic !== undefined && r.diastolic !== undefined);
     const sugar = latest.find((r) => r.glucoseMmol !== undefined);
     const weight = latest.find((r) => r.weightKg !== undefined);
@@ -217,7 +218,7 @@ export default function App() {
             />
           </div>
         )}
-        {activeScreen === 'stats' && <MyStatsView state={state} onShare={share} sampleDataOn={demoDataEnabled} />}
+        {activeScreen === 'stats' && <MyStatsView state={state} reportState={realState} onShare={share} sampleDataOn={demoDataEnabled} />}
         {activeScreen === 'history' && (
           <HistoryView chatArchives={chatArchives} onDeleteArchive={deleteChatArchive} />
         )}

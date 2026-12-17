@@ -99,7 +99,7 @@ function StockList({ items }: { items: InventoryItem[] }) {
   );
 }
 
-export function MyStatsView({ state, onShare, sampleDataOn }: { state: CareCompanionState; onShare: () => void; sampleDataOn?: boolean }) {
+export function MyStatsView({ state, reportState, onShare, sampleDataOn }: { state: CareCompanionState; reportState?: CareCompanionState; onShare: () => void; sampleDataOn?: boolean }) {
   const [section, setSection] = useState<'readings' | 'medicines'>('readings');
   const [showAllEntries, setShowAllEntries] = useState(false);
   const sorted = [...state.readings].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
@@ -259,7 +259,8 @@ export function MyStatsView({ state, onShare, sampleDataOn }: { state: CareCompa
         <button type="button" className="care-button" onClick={onShare}><Share2 className="size-5" aria-hidden="true" /> Share</button>
         <button type="button" className="care-button" onClick={() => window.print()}><Printer className="size-5" aria-hidden="true" /> Print for doctor</button>
       </div>
-      <DoctorReport state={state} />
+      {/* The printout always uses real data only, never samples. */}
+      <DoctorReport state={reportState ?? state} />
     </div>
   );
 }
