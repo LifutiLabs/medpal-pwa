@@ -11,7 +11,3 @@ All approved users share the same care workspace. Viewers read stats, inventory,
 Before upgrading an existing deployment, sync or export any unsynced records from the old app. The new cache is scoped to the configured PocketBase URL and does not automatically load the old unscoped browser cache.
 
 Test in a standalone browser tab: sign in with each role, then verify that an account with no role cannot access records, an editor can save a reading, a viewer cannot write through the API, and only an admin can remove records. Try printing a report from the viewer account. Test both sign-in and API rules before exposing an existing deployment to users.
-
-## Public release checklist
-
-Sanitizing the working tree does not erase older commits, forks, deployment data, or local browser caches. Before making a previously private repository public, publish from a clean sanitized snapshot or coordinate an authorized history cleanup, verify the published refs and attachments, and rotate any credentials that were ever committed.
