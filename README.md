@@ -9,7 +9,7 @@ A senior-friendly, offline-capable PWA for logging blood pressure, blood sugar, 
 - **Caregiver admin:** medicines (taking switch, Morning/Noon/Evening doses, photos, stock), a change log of every medicine edit, records, health targets, one CSV download with all data.
 - **Roles:** `admin` (everything), `editor` (logging), `viewer` (read-only; an admin can open temporary logging access, enforced by the server).
 - **Offline-first:** entries queue on the device and sync when online; realtime updates from other devices.
-- **Self-updating:** installed apps update to the latest deploy when opened. Fallback: Settings → Refresh the app.
+- **Self-updating:** installed apps update to the latest deploy when opened. Settings → Sync & updates → Refresh saves entries, pulls the latest data and reloads the newest version.
 - **Sample data:** made-up data that admins can switch on for demos; never synced.
 
 ## Accessibility

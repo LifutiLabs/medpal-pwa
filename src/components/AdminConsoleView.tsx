@@ -9,7 +9,6 @@ import {
   Pencil,
   Pill,
   Plus,
-  RefreshCw,
   Save,
   Settings2,
   X,
@@ -37,13 +36,10 @@ interface AdminConsoleViewProps {
   viewerEditUntil: string | null;
   onViewerEditUntilChange: (until: string | null) => void;
   isAuthenticated: boolean;
-  isSyncing: boolean;
-  pendingSyncCount: number;
   onUpdateStock: (itemId: string, newCount: number) => void;
   onUpdateMedicationSchedule: (update: MedicationScheduleUpdate) => void;
   onAddMedication: (input: NewMedicationInput) => void;
   onDeleteReading: (readingId: string) => void;
-  onSyncNow: () => Promise<void>;
   onSetHealthTargets: (targets: HealthTargetsInput) => void;
   chartTargets?: { bpSystolic: number; bpDiastolic: number; fastingMax: number; postMealMax: number };
 }
@@ -78,13 +74,10 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
   viewerEditUntil,
   onViewerEditUntilChange,
   isAuthenticated,
-  isSyncing,
-  pendingSyncCount,
   onUpdateStock,
   onUpdateMedicationSchedule,
   onAddMedication,
   onDeleteReading,
-  onSyncNow,
   onSetHealthTargets,
   chartTargets,
 }) => {
@@ -352,14 +345,6 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
               <FileSpreadsheet className="size-5 text-primary" aria-hidden="true" /> Download all data (CSV)
             </button>
             <p className="text-sm text-on-surface-variant">For a complete server backup, use PocketBase → Settings → Backups.</p>
-          </div>
-
-          <div className={card}>
-            <h2 className={h2}>Cloud sync</h2>
-            <p className="text-base text-on-surface-variant">{pendingSyncCount > 0 ? `${pendingSyncCount} changes waiting to upload.` : 'Everything is uploaded.'}</p>
-            <button type="button" className="care-button" disabled={!isAuthenticated || isSyncing} onClick={() => void onSyncNow()}>
-              <RefreshCw className={`size-5 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" /> Sync now
-            </button>
           </div>
         </section>
       )}

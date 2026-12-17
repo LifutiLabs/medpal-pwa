@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Check, LogOut, RefreshCw, RotateCcw, ShieldAlert, SlidersHorizontal } from 'lucide-react';
-import { useConfirm } from './ConfirmSheet';
-import { APP_VERSION, forceRefreshApp } from '../utils/appRefresh';
+import { Check, LogOut, RefreshCw, ShieldAlert, SlidersHorizontal } from 'lucide-react';
+import { APP_VERSION } from '../utils/appRefresh';
 import type { AppThemeId } from '../types/health';
 import { PWAInstallButton } from './PWAControls';
 
@@ -39,7 +38,7 @@ interface SettingsViewProps {
   pendingSyncCount: number;
   lastSyncedAt: string | null;
   isAdmin: boolean;
-  onSyncNow: () => void;
+  onRefresh: () => void;
   onOpenAdmin: () => void;
   onLogout: () => void;
   onExitDemo?: () => void;
@@ -76,14 +75,13 @@ export function SettingsView({
   pendingSyncCount,
   lastSyncedAt,
   isAdmin,
-  onSyncNow,
+  onRefresh,
   onOpenAdmin,
   onLogout,
   onExitDemo,
 }: SettingsViewProps) {
   const [currencyInput, setCurrencyInput] = useState(currencySymbol);
   const [nameInput, setNameInput] = useState(greetingName);
-  const [confirm, confirmSheet] = useConfirm();
   const problem = collectionsMissing ? syncError || SCHEMA_MISSING_TEXT : !isOnline ? null : syncError;
   const allSaved = !isDemo && isOnline && !problem && pendingSyncCount === 0;
   const syncLine = isDemo
@@ -169,7 +167,7 @@ export function SettingsView({
       </section>
 
       <section className={sectionClass} aria-labelledby="sync-title">
-        <h2 id="sync-title" className="font-headline text-xl font-bold text-on-surface">Sync</h2>
+        <h2 id="sync-title" className="font-headline text-xl font-bold text-on-surface">Sync &amp; updates</h2>
         <p role="status" className="flex items-start gap-2 text-base text-on-surface">
           <span className={`mt-2 size-3 shrink-0 rounded-full ${allSaved ? 'bg-success' : 'bg-warning'}`} aria-hidden="true" />
           <span>{syncLine}</span>
@@ -183,37 +181,12 @@ export function SettingsView({
             <span>{problem}</span>
           </p>
         )}
-        {!isDemo && (
-          <button type="button" disabled={!isAuthenticated || isSyncing || !isOnline} onClick={onSyncNow} className={rowButton}>
-            <RefreshCw className={`size-5 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" /> Sync now
-          </button>
-        )}
-      </section>
-
-      <section className={sectionClass} aria-labelledby="refresh-title">
-        {confirmSheet}
-        <h2 id="refresh-title" className="font-headline text-xl font-bold text-on-surface">App not working right?</h2>
-        <p className="text-base text-on-surface-variant">
-          If the app looks old or isn’t behaving, refresh it. This loads the newest version. Your entries stay safe, including any still waiting to sync.
-        </p>
-        <button
-          type="button"
-          className={rowButton}
-          onClick={async () => {
-            const ok = await confirm({
-              icon: <RotateCcw size={28} aria-hidden="true" />,
-              title: 'Refresh the app?',
-              message: 'MedPal will reload with the newest version. Nothing you entered is lost.',
-              confirmLabel: 'Refresh now',
-              cancelLabel: 'Not now',
-            });
-            if (ok) await forceRefreshApp();
-          }}
-        >
-          <RotateCcw className="size-5" aria-hidden="true" /> Refresh the app
+        <button type="button" onClick={onRefresh} className={rowButton}>
+          <RefreshCw className={`size-5 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" /> Refresh
         </button>
         <p className="text-sm text-on-surface-variant">
-          MedPal also updates itself when it’s opened. App version <span className="font-mono">{APP_VERSION}</span>.
+          Saves your entries, gets the latest data and loads the newest version of MedPal. It also updates by itself when opened. Version{' '}
+          <span className="font-mono">{APP_VERSION}</span>
         </p>
       </section>
 

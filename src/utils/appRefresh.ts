@@ -11,6 +11,8 @@
  */
 
 export async function forceRefreshApp(): Promise<void> {
+  const splash = activeSplash ?? showRefreshSplash('Refreshing MedPal', ['Loading the newest version']);
+  splash.step(99); // the last step (loading the newest version) is now in progress
   try {
     const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
     await Promise.all(regs.map((r) => r.unregister()));
@@ -76,13 +78,75 @@ async function fetchLiveVersion(): Promise<string | null> {
   }
 }
 
-function showUpdatingScreen(): void {
-  const el = document.createElement('div');
-  el.setAttribute('role', 'status');
-  el.style.cssText =
-    'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--color-background,#F8FAFC);color:var(--color-primary,#0F766E);font:600 22px system-ui,sans-serif;text-align:center;padding:24px';
-  el.innerHTML = '<div style="font-size:44px">💊</div><div>Updating MedPal…</div><div style="font:400 17px system-ui,sans-serif;color:var(--color-on-surface-variant,#475569)">This takes a few seconds. Your entries are safe.</div>';
-  document.body.appendChild(el);
+export interface SplashController {
+  /** Marks step `index` as in progress (earlier steps show as done). */
+  step: (index: number) => void;
+}
+
+let activeSplash: SplashController | null = null;
+
+/**
+ * Full-screen, theme-coloured splash shown while MedPal refreshes or updates.
+ * Built with plain DOM so it also works before/without React. Shows the app icon,
+ * a calm message and a checklist of steps; respects reduced-motion settings.
+ */
+export function showRefreshSplash(title: string, steps: string[]): SplashController {
+  if (activeSplash) return activeSplash;
+  const root = document.createElement('div');
+  root.setAttribute('role', 'status');
+  root.setAttribute('aria-live', 'polite');
+  root.className = 'medpal-splash';
+  root.innerHTML = `
+    <style>
+      .medpal-splash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;
+        background:radial-gradient(120% 80% at 50% 0%,var(--color-primary-container,#CCFBF1) 0%,var(--color-background,#F8FAFC) 60%);
+        color:var(--color-on-background,#0F172A);font-family:system-ui,-apple-system,sans-serif;animation:mps-in .25s ease-out}
+      .medpal-splash .card{width:100%;max-width:360px;text-align:center}
+      .medpal-splash .logo{position:relative;width:104px;height:104px;margin:0 auto 20px}
+      .medpal-splash .logo img{position:absolute;inset:12px;width:80px;height:80px;border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+      .medpal-splash .ring{position:absolute;inset:0;border-radius:50%;border:4px solid color-mix(in srgb,var(--color-primary,#0F766E) 18%,transparent);
+        border-top-color:var(--color-primary,#0F766E);animation:mps-spin 1s linear infinite}
+      .medpal-splash h2{margin:0 0 6px;font-size:1.5rem;font-weight:700;color:var(--color-primary,#0F766E)}
+      .medpal-splash .sub{margin:0 0 20px;font-size:1.05rem;color:var(--color-on-surface-variant,#475569)}
+      .medpal-splash ol{list-style:none;margin:0;padding:16px;border-radius:20px;background:var(--color-surface,#fff);
+        border:1px solid var(--color-outline-variant,#E2E8F0);text-align:left;display:grid;gap:12px}
+      .medpal-splash li{display:flex;align-items:center;gap:12px;font-size:1.05rem;color:var(--color-on-surface-variant,#475569);transition:color .2s}
+      .medpal-splash .dot{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:700;
+        border:2px solid var(--color-outline-variant,#E2E8F0);color:transparent;transition:all .2s}
+      .medpal-splash li[data-s="active"]{color:var(--color-on-surface,#0F172A);font-weight:600}
+      .medpal-splash li[data-s="active"] .dot{border-color:var(--color-primary,#0F766E);border-top-color:transparent;animation:mps-spin .9s linear infinite}
+      .medpal-splash li[data-s="done"] .dot{background:var(--color-primary,#0F766E);border-color:var(--color-primary,#0F766E);color:var(--color-on-primary,#fff)}
+      @keyframes mps-spin{to{transform:rotate(360deg)}}
+      @keyframes mps-in{from{opacity:0}to{opacity:1}}
+      @media (prefers-reduced-motion:reduce){.medpal-splash,.medpal-splash *{animation:none!important}}
+    </style>
+    <div class="card">
+      <div class="logo"><div class="ring"></div><img src="/medpal-icon.png" alt=""></div>
+      <h2></h2>
+      <p class="sub">Your entries are safe. This only takes a moment.</p>
+      <ol></ol>
+    </div>`;
+  (root.querySelector('h2') as HTMLElement).textContent = title;
+  const list = root.querySelector('ol') as HTMLOListElement;
+  const items = steps.map((label) => {
+    const li = document.createElement('li');
+    li.dataset.s = 'todo';
+    li.innerHTML = '<span class="dot" aria-hidden="true">✓</span><span></span>';
+    (li.lastElementChild as HTMLElement).textContent = label;
+    list.appendChild(li);
+    return li;
+  });
+  if (!steps.length) list.remove();
+  document.body.appendChild(root);
+  const controller: SplashController = {
+    step(index) {
+      const at = Math.min(index, items.length - 1);
+      items.forEach((li, i) => (li.dataset.s = i < at ? 'done' : i === at ? 'active' : 'todo'));
+    },
+  };
+  controller.step(0);
+  activeSplash = controller;
+  return controller;
 }
 
 /**
@@ -120,7 +184,7 @@ export function startUpdateWatcher(getRegistration: () => ServiceWorkerRegistrat
       } catch {
         // ignore
       }
-      showUpdatingScreen();
+      showRefreshSplash('Updating MedPal', ['Getting the newest version', 'Starting up']);
       await forceRefreshApp();
     } finally {
       checking = false;
@@ -138,4 +202,27 @@ export function startUpdateWatcher(getRegistration: () => ServiceWorkerRegistrat
   window.setInterval(() => {
     if (document.visibilityState === 'hidden') void check();
   }, 30 * 60_000);
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Resolves when `p` settles or after `ms`, whichever comes first (never rejects). */
+const settleWithin = (p: Promise<unknown>, ms: number) => Promise.race([p.catch(() => {}), wait(ms)]);
+
+/**
+ * The one "Refresh" action: upload anything waiting, pull the latest data, then
+ * load the newest version of the app, all behind the splash screen.
+ */
+export async function refreshEverything(opts: { upload?: () => Promise<unknown>; download?: () => Promise<unknown> }): Promise<void> {
+  const online = navigator.onLine;
+  const steps = online && opts.upload ? ['Saving your entries', 'Getting the latest data', 'Loading the newest version'] : ['Loading the newest version'];
+  const splash = showRefreshSplash('Refreshing MedPal', steps);
+  if (steps.length > 1) {
+    splash.step(0);
+    await Promise.all([settleWithin(opts.upload!(), 12_000), wait(500)]);
+    splash.step(1);
+    await Promise.all([settleWithin(opts.download?.() ?? Promise.resolve(), 12_000), wait(500)]);
+    splash.step(2);
+    await wait(300);
+  }
+  await forceRefreshApp();
 }

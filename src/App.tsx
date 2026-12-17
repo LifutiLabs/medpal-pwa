@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, HeartPulse, History, MessageCircle, Settings as SettingsIcon, SquarePen } from 'lucide-react';
 import { useConfirm } from './components/ConfirmSheet';
 import { summarisePeriod } from './utils/reports';
+import { refreshEverything } from './utils/appRefresh';
 import { getCurrencySymbol, setCurrencySymbol } from './utils/currency';
 import { Toaster, toast } from 'sonner';
 import { AdminConsoleView } from './components/AdminConsoleView';
@@ -255,7 +256,12 @@ export default function App() {
             pendingSyncCount={pendingSyncCount}
             lastSyncedAt={lastSyncedAt}
             isAdmin={isAdmin}
-            onSyncNow={async () => { await flushSyncQueue(true); await syncFromPocketBase(true); }}
+            onRefresh={() =>
+              void refreshEverything({
+                upload: isAuthenticated ? () => flushSyncQueue(true) : undefined,
+                download: isAuthenticated ? () => syncFromPocketBase(true) : undefined,
+              })
+            }
             onOpenAdmin={() => navigate('admin')}
             onLogout={() => { navigate(canChat ? 'chat' : 'stats'); logout(); }}
             onExitDemo={isDemo ? () => { setDemoOpen(false); setScreen('chat'); } : undefined}
@@ -265,10 +271,9 @@ export default function App() {
           <AdminConsoleView
             state={state} realState={realState} demoDataEnabled={demoDataEnabled} onToggleDemoData={setDemoDataEnabled}
             viewerEditUntil={viewerEditUntil} onViewerEditUntilChange={setViewerEditUntil}
-            isAuthenticated={isAuthenticated} isSyncing={isSyncing} pendingSyncCount={pendingSyncCount}
+            isAuthenticated={isAuthenticated}
             onUpdateStock={updateStockCount} onUpdateMedicationSchedule={updateMedicationSchedule}
             onAddMedication={addMedication} onDeleteReading={deleteReading}
-            onSyncNow={async () => { await flushSyncQueue(true); await syncFromPocketBase(true); }}
             chartTargets={chartTargets}
             onSetHealthTargets={setHealthTargets}
           />
