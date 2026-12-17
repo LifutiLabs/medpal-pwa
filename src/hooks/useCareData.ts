@@ -243,6 +243,8 @@ export function useCareData() {
   const demoData = useMemo(() => (demoDataEnabled && sampleAllowed ? buildDemoData() : null), [demoDataEnabled, sampleAllowed]);
   // Temporary edit access for viewers, granted by an admin (app_settings.viewer_edit_until).
   const [viewerEditUntil, setViewerEditUntil] = useState<string | null>(null);
+  const retryAfterRef = useRef(0);
+  const [retryTick, setRetryTick] = useState(0);
   const [, setClockTick] = useState(0);
   useEffect(() => {
     if (!viewerEditUntil) return;
@@ -387,8 +389,10 @@ export function useCareData() {
     }
   }, []);
 
-  const flushSyncQueue = useCallback(async () => {
+  const flushSyncQueue = useCallback(async (manual = false) => {
     const role = getCareSession()?.role;
+    // After a failure, wait before retrying automatically (no tight retry loop).
+    if (!manual && Date.now() < retryAfterRef.current) return;
     if (isFlushingRef.current || !role || (role === 'viewer' && !viewerCanEditNow()) || !navigator.onLine) {
       return;
     }
@@ -450,6 +454,8 @@ export function useCareData() {
       } catch (err) {
         failed = true;
         remaining.push(op);
+        retryAfterRef.current = Date.now() + 30_000;
+        window.setTimeout(() => setRetryTick((n) => n + 1), 30_500);
         if (err instanceof PocketBaseSchemaError || isCollectionMissingError(err)) {
           schemaMissingRef.current = true;
           setCollectionsMissing(true);
@@ -465,9 +471,10 @@ export function useCareData() {
     const processed = new Set(syncQueue.map((op) => op.id));
     setSyncQueue((current) => [...remaining, ...current.filter((op) => !processed.has(op.id))]);
     pendingRef.current += remaining.length - syncQueue.length;
+    if (!failed) retryAfterRef.current = 0;
     setIsSyncing(false);
     isFlushingRef.current = false;
-    if (pendingRef.current === 0) void syncFromPocketBase();
+    if (pendingRef.current === 0) void syncFromPocketBase(true);
   }, [syncQueue, syncFromPocketBase]);
 
   // Auto-flush queue when online or authenticated
@@ -483,7 +490,7 @@ export function useCareData() {
     return () => {
       window.removeEventListener('online', handleOnline);
     };
-  }, [isAuthenticated, syncQueue.length, flushSyncQueue, syncFromPocketBase]);
+  }, [isAuthenticated, syncQueue.length, flushSyncQueue, syncFromPocketBase, retryTick]);
 
   useEffect(() => {
     const pb = getPocketBase();

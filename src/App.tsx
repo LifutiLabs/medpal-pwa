@@ -231,7 +231,7 @@ export default function App() {
             pendingSyncCount={pendingSyncCount}
             lastSyncedAt={lastSyncedAt}
             isAdmin={isAdmin}
-            onSyncNow={async () => { await flushSyncQueue(); await syncFromPocketBase(true); }}
+            onSyncNow={async () => { await flushSyncQueue(true); await syncFromPocketBase(true); }}
             onOpenAdmin={() => navigate('admin')}
             onLogout={() => { navigate(canChat ? 'chat' : 'stats'); logout(); }}
             onExitDemo={isDemo ? () => { setDemoOpen(false); setScreen('chat'); } : undefined}
@@ -244,7 +244,7 @@ export default function App() {
             isAuthenticated={isAuthenticated} isSyncing={isSyncing} pendingSyncCount={pendingSyncCount}
             onUpdateStock={updateStockCount} onUpdateMedicationSchedule={updateMedicationSchedule}
             onAddMedication={addMedication} onDeleteReading={deleteReading} onSetPreferredName={setPreferredName}
-            onSyncNow={async () => { await flushSyncQueue(); await syncFromPocketBase(true); }}
+            onSyncNow={async () => { await flushSyncQueue(true); await syncFromPocketBase(true); }}
             onReplaceFullState={replaceFullState} onMergeReadings={mergeImportedReadings} chartTargets={chartTargets}
             onSetHealthTargets={setHealthTargets}
           />

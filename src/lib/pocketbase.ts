@@ -33,13 +33,27 @@ export class PocketBaseSchemaError extends Error {
   }
 }
 
+function errStatus(err: unknown): number | undefined {
+  return err && typeof err === 'object' && 'status' in err ? (err as { status?: number }).status : undefined;
+}
+
+function errMessage(err: unknown): string {
+  if (!err || typeof err !== 'object') return '';
+  const e = err as { message?: string; response?: { message?: string }; data?: { message?: string } };
+  return `${e.response?.message ?? ''} ${e.data?.message ?? ''} ${e.message ?? ''}`;
+}
+
+/**
+ * True only when a whole collection is missing ("Missing collection context.").
+ * A 404 for a single record (e.g. one deleted in the dashboard) is NOT this.
+ */
 export function isCollectionMissingError(err: unknown): boolean {
-  return (
-    !!err &&
-    typeof err === 'object' &&
-    'status' in err &&
-    (err as { status?: number }).status === 404
-  );
+  return errStatus(err) === 404 && /collection/i.test(errMessage(err));
+}
+
+/** A 404 for one record: it was already deleted on the server. */
+export function isRecordGoneError(err: unknown): boolean {
+  return errStatus(err) === 404 && !isCollectionMissingError(err);
 }
 
 export function getPocketBase(): PocketBase {
@@ -273,7 +287,11 @@ export async function deleteReadingFromPocketBase(
 ): Promise<void> {
   if (!getCareSession()) return;
   if (pbId) {
-    await pb.collection('health_records').delete(pbId);
+    try {
+      await pb.collection('health_records').delete(pbId);
+    } catch (err) {
+      if (!isRecordGoneError(err)) throw err; // already deleted on the server: nothing to do
+    }
     return;
   }
   if (recordKey) {
@@ -317,8 +335,13 @@ export async function upsertMedicationInPocketBase(item: InventoryItem): Promise
   };
 
   if (item.pbId) {
-    await pb.collection('medications').update(item.pbId, payload);
-    return item.pbId;
+    try {
+      await pb.collection('medications').update(item.pbId, payload);
+      return item.pbId;
+    } catch (err) {
+      // Deleted on the server (e.g. in the dashboard): fall through and match by key or re-create.
+      if (!isRecordGoneError(err)) throw err;
+    }
   }
 
   try {
