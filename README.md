@@ -11,7 +11,11 @@ A mobile-first, offline-capable Progressive Web App (PWA) for logging daily heal
 - **Role-Based Access Control (RBAC):**
   - `admin` - Full access across Chat, My health, and Admin Console (edit/delete records, manage stock, configure regimen).
   - `editor` - Daily logging access (Chat and My health; can log readings and purchases and update stock, without delete or admin controls).
-  - `viewer` - Read-only caregiver access (opens directly to My health, charts, inventory levels, and printable doctor reports).
+  - `viewer` - Read-only caregiver access (opens directly to My health, charts, inventory levels, and printable doctor reports). An admin can open **temporary logging access** for viewers (1 hour, until tonight or 7 days), enforced by the server.
+- **Live sync:** changes from other phones, or made directly in PocketBase, appear within seconds via realtime updates. Failed uploads retry calmly (every 30 seconds) instead of looping.
+- **Self-updating:** installed apps pick up new deploys by themselves when opened (see [Updates](#updates-no-tech-support-needed)).
+- **Medicine change log:** every dose, strength or status change is recorded with who and when.
+- **Personal settings:** each person's greeting name (defaults to their first name from sign-in), text size, colours and currency symbol (default **K**).
 - **Mobile-First Reporting:** Responsive Recharts visualizations and stacked mobile cards that convert cleanly to desktop tables and a single-column printable Doctor Summary.
 
 ## Accessibility & Senior-Friendly Design
@@ -41,7 +45,8 @@ MedPal is built for older adults and their caregivers, so ease of use comes befo
 - **Two tabs only:** Chat · My health. Less frequent screens (Past chats, Settings, Caregiver admin) open from labelled header buttons and return with a back arrow.
 - **Glanceable status:** My health shows the latest reading per measure with a coloured status pill that also has a **text** label, so meaning never depends on colour alone.
 - **Progressive disclosure:** targets, regimen editing, exports and full record tables live in the **Caregiver admin**, keeping daily screens uncluttered.
-- **Reassuring feedback:** save confirmations appear in the chat and as toasts. Sync status uses plain words, and entries are kept on the phone while offline.
+- **Reassuring feedback:** save confirmations appear in the chat and as toasts. Sync status uses plain words (**Synced**, **Syncing…**, **Waiting to sync**, **Offline · will sync later**), and entries are kept on the phone while offline.
+- **Settings, in plain sections:** Text size · Colours · Your name · Currency · Sync (with **Sync now**) · App not working right? (**Refresh the app**, app version) · Account.
 
 ### Caregiver admin (kept separate from the daily screens)
 - **Medicines:** each medicine has a big **Taking** switch, its strength, what it's for, doses as Morning / Noon / Evening steppers (half tablets allowed) or "only when needed", stock left with days of supply, and an optional **photo** of the pack. Stopped medicines move to "Not taking" with their history kept.
@@ -78,8 +83,8 @@ SpO₂ is blood-oxygen saturation, measured with a fingertip pulse oximeter (it 
 ## Self-Hosting Setup
 
 1. **PocketBase Backend:** Deploy PocketBase `v0.43.1+`, set **Settings -> Application -> Application URL**, make sure `users` has a `Select` field named `role` (`admin`, `editor`, `viewer`), and configure OIDC (see `POCKET_ID_SETUP.md`). Then create the collections in one of two ways:
-   - **Migration (recommended):** copy `pb_migrations/*_medpal_collections.js` into the server's `pb_migrations/` folder and restart PocketBase. It creates only what is missing and adds the `role` field if needed.
-   - **Dashboard import:** **Settings -> Import collections -> Load from JSON file** -> `pb_schema.json`. **Tick "Merge"** before reviewing, otherwise PocketBase deletes every collection that is not in the file (including `users`).
+   - **Migration (recommended):** copy **all** files from `pb_migrations/` into the server's `pb_migrations/` folder and restart PocketBase. They create only what is missing: the collections and `role` field, the medicine `photo` field, the `medication_changes` log and the `app_settings` collection with the temporary viewer-access rules.
+   - **Dashboard import:** **Settings -> Import collections -> Load from JSON file** -> `pb_schema.json`. **Tick "Merge"** before reviewing, otherwise PocketBase deletes every collection that is not in the file (including `users`). Re-import after updating MedPal whenever `pb_schema.json` changes.
 2. **Environment Variable:** Copy `.env.example` to `.env.local` (or set it in Coolify):
    `VITE_PB_URL=https://pb.example.com`
 3. **Build & Deploy:** Build with `pnpm build` and serve `dist` over HTTPS.
