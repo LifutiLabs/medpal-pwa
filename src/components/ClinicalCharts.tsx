@@ -30,7 +30,7 @@ interface ClinicalChartsProps {
   targets?: Partial<ChartTargets>;
 }
 
-// Theme-bound colours so charts follow Teal / Blue / Plum / Dark like the rest of the app.
+// Theme-bound colours so charts follow Light and Dark like the rest of the app.
 const PRIMARY = 'var(--color-primary)';
 const PRIMARY_DEEP = 'var(--color-on-primary-container)';
 const AXIS = 'var(--color-on-surface-variant)';
