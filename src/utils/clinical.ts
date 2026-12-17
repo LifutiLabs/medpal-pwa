@@ -163,7 +163,7 @@ export function evaluateBloodPressure(
 
   let guidance = 'Within personal <130/80 mmHg target.';
   // Chat replies are caring, not a scorecard: no numbers, no target comparisons.
-  // Targets and categories stay in My health and the doctor report.
+  // Targets and categories stay in Health trends and the doctor report.
   let friendlyReply = pickCaring([
     'Thank you, that’s saved. Well done for keeping on top of it today.',
     'All saved. Thank you for checking in, it really helps.',

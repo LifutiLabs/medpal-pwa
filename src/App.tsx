@@ -76,14 +76,14 @@ export default function App() {
 
   const navItems: NavItem[] = [
     ...(canChat ? [{ id: 'chat' as const, label: 'Chat', icon: MessageCircle }] : []),
-    { id: 'stats', label: 'My health', icon: HeartPulse },
+    { id: 'stats', label: 'Health trends', icon: HeartPulse },
   ];
   // Sub-screens keep their parent tab lit: Past chats → Chat, Admin → Settings.
   // Settings and Admin are reached from the header and return to the last main tab.
   const navHighlight: ScreenView = activeScreen === 'history' ? 'chat' : activeScreen === 'settings' || activeScreen === 'admin' ? lastMain : activeScreen;
   const screenTitle: Record<ScreenView, string> = {
     chat: 'MedPal',
-    stats: 'My health',
+    stats: 'Health trends',
     history: 'Past chats',
     settings: 'Settings',
     admin: 'Caregiver admin',

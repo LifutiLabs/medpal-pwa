@@ -7,7 +7,7 @@ A senior-friendly, offline-capable PWA for logging blood pressure, blood sugar, 
 ## Features
 
 - **Chat logging with shortcuts:** Blood pressure, Blood sugar, Weight, Bought meds, New chat. One question at a time, no typing needed, caring replies.
-- **My health:** latest readings with plain status labels, charts, daily medicine plan, stock left, share a 7-day summary, print a 30-day doctor report.
+- **Health trends:** latest readings with plain status labels, charts, daily medicine plan, stock left, share a 7-day summary, print a 30-day doctor report.
 - **Caregiver admin:** medicines (taking switch, Morning/Noon/Evening doses, photos, stock), a change log of every medicine edit, records, health targets and currency (shared by every phone), one CSV download with all data.
 - **Roles:** `admin` (everything), `editor` (logging), `viewer` (read-only; an admin can open temporary logging access, enforced by the server).
 - **Offline-first:** entries queue on the device and sync when online; realtime updates from other devices.

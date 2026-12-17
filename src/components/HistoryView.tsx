@@ -51,7 +51,7 @@ export function HistoryView({ chatArchives, onDeleteArchive }: HistoryViewProps)
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-5 sm:px-6">
       {confirmSheet}
       <p className="text-base text-on-surface-variant">
-        Each time you start a new chat, the old one is kept here. Your readings are always kept in My health.
+        Each time you start a new chat, the old one is kept here. Your readings are always kept in Health trends.
       </p>
       {chatArchives.length === 0 ? (
         <div className="rounded-2xl border border-outline-variant bg-surface p-6 text-center text-lg text-on-surface-variant">

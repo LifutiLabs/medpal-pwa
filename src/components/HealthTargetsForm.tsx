@@ -42,7 +42,7 @@ export function HealthTargetsForm({ state, onSetHealthTargets }: { state: CareCo
           <Target className="size-5 text-primary" aria-hidden="true" /> Health targets
         </h2>
         <p className="text-base text-on-surface-variant">
-          These are the doctor’s targets. They set the colours on My health and the lines on the charts. Chat replies stay encouraging either way.
+          These are the doctor’s targets. They set the colours on Health trends and the lines on the charts. Chat replies stay encouraging either way.
         </p>
         <form onSubmit={saveTargets} className="flex flex-col gap-4">
           <fieldset className="flex flex-col gap-2">
