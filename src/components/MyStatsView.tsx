@@ -257,7 +257,7 @@ export function MyStatsView({ state, reportState, onShare, sampleDataOn }: { sta
 
       <div className="no-print grid grid-cols-2 gap-2">
         <button type="button" className="care-button" onClick={onShare}><Share2 className="size-5" aria-hidden="true" /> Share last 7 days</button>
-        <button type="button" className="care-button" onClick={() => window.print()}><Printer className="size-5" aria-hidden="true" /> Print for doctor (30 days)</button>
+        <button type="button" className="care-button" onClick={() => window.print()}><Printer className="size-5" aria-hidden="true" /> Print last 30 days</button>
       </div>
       {/* The printout always uses real data only, never samples. */}
       <DoctorReport state={reportState ?? state} />
