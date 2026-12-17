@@ -21,6 +21,8 @@ interface ChartTargets {
   bpDiastolic: number;
   fastingMax: number;
   postMealMax: number;
+  /** Optional weight goal in kg (Caregiver admin → Setup → targets). */
+  weightGoal?: number;
 }
 
 interface ClinicalChartsProps {
@@ -113,7 +115,7 @@ const ChartCard: React.FC<{
     {empty ? (
       <div className="py-12 text-center text-base text-on-surface-variant">{emptyLabel}</div>
     ) : (
-      <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">
+      <div className="w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain [contain:inline-size]">
         <div className={heightClass} style={{ minWidth: scrollMinWidth(pointCount) }}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             {children}
@@ -129,6 +131,7 @@ export const ClinicalCharts: React.FC<ClinicalChartsProps> = ({ readings, target
   const targetDia = targets?.bpDiastolic ?? 80;
   const fastingMax = targets?.fastingMax ?? 7;
   const postMealMax = targets?.postMealMax ?? 8;
+  const weightGoal = targets?.weightGoal && targets.weightGoal > 0 ? targets.weightGoal : undefined;
 
   const chronological = [...readings].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 
@@ -307,16 +310,35 @@ export const ClinicalCharts: React.FC<ClinicalChartsProps> = ({ readings, target
       {/* CHART 3: Weight smooth trend line */}
       <ChartCard
         title="Weight Trend (kg)"
-        subtitle="Smooth trend line with recorded weight checkpoints"
+        subtitle={weightGoal ? `Your weight over time, with the goal of ${weightGoal} kg` : 'Your weight over time'}
         pointCount={weightData.length}
         empty={weightData.length === 0}
         emptyLabel="Log a weight measurement to see the trend line."
         heightClass="h-64 sm:h-72"
       >
-        <LineChart data={weightData} margin={{ top: 24, right: 12, bottom: 8, left: 0 }}>
+        <LineChart data={weightData} margin={{ top: 24, right: 32, bottom: 8, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
           <XAxis dataKey="dateLabel" interval="preserveStartEnd" minTickGap={16} tick={{ fill: AXIS, fontSize: 12 }} tickLine={false} />
-          <YAxis domain={['dataMin - 2', 'dataMax + 2']} tick={{ fill: AXIS, fontSize: 12 }} width={42} />
+          <YAxis
+            // Always include the goal so its line is visible even when readings are far from it.
+            domain={[
+              (dataMin: number) => Math.floor(Math.min(dataMin, weightGoal ?? dataMin) - 2),
+              (dataMax: number) => Math.ceil(Math.max(dataMax, weightGoal ?? dataMax) + 2),
+            ]}
+            allowDecimals={false}
+            tick={{ fill: AXIS, fontSize: 12 }}
+            width={42}
+          />
+          {weightGoal && (
+            <ReferenceLine
+              y={weightGoal}
+              stroke="var(--color-success)"
+              strokeDasharray="6 4"
+              strokeWidth={2}
+              ifOverflow="extendDomain"
+              label={{ value: `Goal ${weightGoal} kg`, position: 'insideBottomRight', fill: 'var(--color-success)', fontSize: 12, fontWeight: 700 }}
+            />
+          )}
           <Tooltip
             trigger="click"
             content={({ active, payload }) => {

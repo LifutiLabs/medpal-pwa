@@ -154,6 +154,7 @@ export default function App() {
     bpDiastolic: state.bpTarget.diastolic,
     fastingMax: state.glucoseTargets.fastingMax,
     postMealMax: state.glucoseTargets.postMealMax,
+    weightGoal: state.weightTargetKg,
   };
 
   return (

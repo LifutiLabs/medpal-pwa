@@ -41,7 +41,7 @@ interface AdminConsoleViewProps {
   onAddMedication: (input: NewMedicationInput) => void;
   onDeleteReading: (readingId: string) => void;
   onSetHealthTargets: (targets: HealthTargetsInput) => void;
-  chartTargets?: { bpSystolic: number; bpDiastolic: number; fastingMax: number; postMealMax: number };
+  chartTargets?: { bpSystolic: number; bpDiastolic: number; fastingMax: number; postMealMax: number; weightGoal?: number };
 }
 
 type Tab = 'medicines' | 'records' | 'setup';

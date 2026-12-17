@@ -200,7 +200,7 @@ export function MyStatsView({ state, reportState, onShare, sampleDataOn }: { sta
             {state.readings.length > 0 ? (
               <ClinicalCharts
                 readings={state.readings}
-                targets={{ bpSystolic: state.bpTarget.systolic, bpDiastolic: state.bpTarget.diastolic, fastingMax: state.glucoseTargets.fastingMax, postMealMax: state.glucoseTargets.postMealMax }}
+                targets={{ bpSystolic: state.bpTarget.systolic, bpDiastolic: state.bpTarget.diastolic, fastingMax: state.glucoseTargets.fastingMax, postMealMax: state.glucoseTargets.postMealMax, weightGoal: state.weightTargetKg }}
               />
             ) : (
               <p className="rounded-2xl border border-outline-variant bg-surface p-4 text-base text-on-surface-variant">Charts appear after your first reading.</p>
