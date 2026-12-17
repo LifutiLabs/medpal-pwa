@@ -989,28 +989,6 @@ export function useCareData() {
     setChatArchives((prev) => prev.filter((a) => a.id !== archiveId));
   }, []);
 
-  const replaceFullState = useCallback((newState: CareCompanionState) => {
-    setState({
-      ...INITIAL_CARE_DATA,
-      ...newState,
-      preferredName: newState.preferredName || INITIAL_CARE_DATA.preferredName,
-      inventory: normalizeInitialInventory(newState.inventory),
-    });
-  }, []);
-
-  const mergeImportedReadings = useCallback((imported: HealthReading[]) => {
-    setState((prev) => {
-      const existingTimestamps = new Set(prev.readings.map((r) => r.timestamp));
-      const uniqueNew = imported.filter((r) => !existingTimestamps.has(r.timestamp));
-      const merged = [...uniqueNew, ...prev.readings].sort((a, b) =>
-        b.timestamp.localeCompare(a.timestamp)
-      );
-      return {
-        ...prev,
-        readings: merged,
-      };
-    });
-  }, []);
 
   const resetToDefaultRegimen = useCallback(() => {
     setState({
@@ -1071,8 +1049,6 @@ export function useCareData() {
     updateMedicationSchedule,
     addMedication,
     importMedicines,
-    replaceFullState,
-    mergeImportedReadings,
     resetToDefaultRegimen,
   };
 }

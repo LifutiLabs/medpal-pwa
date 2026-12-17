@@ -1,12 +1,10 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   AlertTriangle,
   ChartNoAxesCombined,
   ChevronDown,
   Database,
-  Download,
   FileSpreadsheet,
-  FileText,
   Minus,
   Pencil,
   Pill,
@@ -14,15 +12,14 @@ import {
   RefreshCw,
   Save,
   Settings2,
-  Upload,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { isDemoId } from '../data/demoData';
 import type { MedicationScheduleUpdate, NewMedicationInput } from '../hooks/useCareData';
-import type { CareCompanionState, HealthReading, InventoryItem } from '../types/health';
+import type { CareCompanionState, InventoryItem } from '../types/health';
 import { assessInventoryItem, formatQuantity } from '../utils/clinical';
-import { exportFullReportCSV, exportReadingsAsCSV, exportStateAsJSON, parseImportedFile } from '../utils/exportImport';
+import { exportAllAsCSV } from '../utils/exportImport';
 import { PurchaseHistory, VitalsHistory } from './CareHistory';
 import { ChangeLog } from './ChangeLog';
 import { useConfirm } from './ConfirmSheet';
@@ -48,8 +45,6 @@ interface AdminConsoleViewProps {
   onDeleteReading: (readingId: string) => void;
   onSyncNow: () => Promise<void>;
   onSetHealthTargets: (targets: HealthTargetsInput) => void;
-  onReplaceFullState: (next: CareCompanionState) => void;
-  onMergeReadings: (readings: HealthReading[]) => void;
   chartTargets?: { bpSystolic: number; bpDiastolic: number; fastingMax: number; postMealMax: number };
 }
 
@@ -91,15 +86,12 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
   onDeleteReading,
   onSyncNow,
   onSetHealthTargets,
-  onReplaceFullState,
-  onMergeReadings,
   chartTargets,
 }) => {
   const [tab, setTab] = useState<Tab>('medicines');
   const [editing, setEditing] = useState<InventoryItem | 'new' | null>(null);
   const [countItem, setCountItem] = useState<InventoryItem | null>(null);
   const [countValue, setCountValue] = useState(0);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [confirm, confirmSheet] = useConfirm();
 
   const taking = state.inventory.filter((i) => i.active);
@@ -167,27 +159,6 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
     if (sampleGuard(item)) return;
     setCountItem(item);
     setCountValue(assessInventoryItem(item).effectiveStock);
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const parsed = parseImportedFile(file.name, await file.text());
-      if (parsed.type === 'full-state') {
-        const ok = await confirm({ icon: <Upload size={28} aria-hidden="true" />, title: 'Restore this backup?', message: 'It replaces the data on this device with the backup.', confirmLabel: 'Restore backup', cancelLabel: 'Cancel', tone: 'danger' });
-        if (!ok) return;
-        onReplaceFullState(parsed.state);
-        toast.success(`Restored backup from ${file.name}`);
-      } else {
-        onMergeReadings(parsed.readings);
-        toast.success(`Imported ${parsed.readings.length} readings`);
-      }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Unable to import file');
-    } finally {
-      e.target.value = '';
-    }
   };
 
   // 30-day averages for the Records tab
@@ -373,15 +344,14 @@ export const AdminConsoleView: React.FC<AdminConsoleViewProps> = ({
           <HealthTargetsForm state={state} onSetHealthTargets={onSetHealthTargets} />
 
           <div className={card}>
-            <h2 className={h2}>Backup &amp; export</h2>
-            <p className="text-base text-on-surface-variant">Downloads include only your own records, never sample data.</p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <button type="button" className="care-button justify-start" onClick={() => exportStateAsJSON(realState)}><Download className="size-5 text-primary" aria-hidden="true" /> Full backup (JSON)</button>
-              <button type="button" className="care-button justify-start" onClick={() => exportReadingsAsCSV(realState)}><FileSpreadsheet className="size-5 text-primary" aria-hidden="true" /> Readings (CSV)</button>
-              <button type="button" className="care-button justify-start" onClick={() => exportFullReportCSV(realState)}><FileText className="size-5 text-primary" aria-hidden="true" /> Clinical report (CSV)</button>
-              <button type="button" className="care-button justify-start" onClick={() => fileInputRef.current?.click()}><Upload className="size-5 text-primary" aria-hidden="true" /> Import backup or CSV</button>
-              <input ref={fileInputRef} type="file" accept=".json,.csv,application/json,text/csv" onChange={handleFileChange} className="hidden" />
-            </div>
+            <h2 className={h2}>Download your data</h2>
+            <p className="text-base text-on-surface-variant">
+              One spreadsheet with everything: readings, purchases, current medicines and the change log, one row each. Opens in Excel or Google Sheets. Never includes sample data.
+            </p>
+            <button type="button" className="care-button" onClick={() => exportAllAsCSV(realState)}>
+              <FileSpreadsheet className="size-5 text-primary" aria-hidden="true" /> Download all data (CSV)
+            </button>
+            <p className="text-sm text-on-surface-variant">For a complete server backup, use PocketBase → Settings → Backups.</p>
           </div>
 
           <div className={card}>

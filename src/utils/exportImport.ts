@@ -1,4 +1,6 @@
-import { CareCompanionState, HealthReading } from '../types/health';
+import type { CareCompanionState } from '../types/health';
+import { describeDoses } from '../components/MedThumb';
+import { assessInventoryItem, evaluateBloodGlucose, evaluateBloodPressure, formatQuantity, getCatNowInfo } from './clinical';
 
 export function downloadTextFile(filename: string, content: string, mimeType: string) {
   const blob = new Blob([content], { type: mimeType });
@@ -8,203 +10,62 @@ export function downloadTextFile(filename: string, content: string, mimeType: st
   a.download = filename;
   document.body.appendChild(a);
   a.click();
-  document.body.removeChild(a);
+  a.remove();
   URL.revokeObjectURL(url);
 }
 
-export function exportStateAsJSON(state: CareCompanionState) {
-  const dateStamp = new Date().toISOString().slice(0, 10);
-  downloadTextFile(
-    `medpal-logger-backup-${dateStamp}.json`,
-    JSON.stringify(state, null, 2),
-    'application/json'
-  );
-}
-
-function escapeCsvCell(value: string | number | undefined): string {
+function cell(value: string | number | undefined | null): string {
   if (value === undefined || value === null) return '';
+  // Guard against spreadsheet formula injection.
   const str = typeof value === 'string' && /^(?:\s*[=+\-@]|[\t\r\n])/.test(value) ? `'${value}` : String(value);
-  if (/[",\r\n]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
+  return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
 }
 
-export function exportReadingsAsCSV(state: CareCompanionState) {
-  const headers = [
-    'Timestamp',
-    'Systolic_mmHg',
-    'Diastolic_mmHg',
-    'Glucose_mmol_L',
-    'Glucose_Context',
-    'Weight_kg',
-    'Context_Label',
-    'Notes',
-  ];
+const COLUMNS = ['Date', 'Time', 'Type', 'Medicine', 'Value', 'Unit', 'Status', 'Details', 'Quantity', 'Cost', 'By'] as const;
+type Row = Partial<Record<(typeof COLUMNS)[number], string | number>>;
 
-  const rows = [...state.readings]
-    .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
-    .map((r) =>
-      [
-        escapeCsvCell(r.timestamp),
-        escapeCsvCell(r.systolic),
-        escapeCsvCell(r.diastolic),
-        escapeCsvCell(r.glucoseMmol),
-        escapeCsvCell(r.glucoseContext),
-        escapeCsvCell(r.weightKg),
-        escapeCsvCell(r.contextLabel),
-        escapeCsvCell(r.notes),
-      ].join(',')
-    );
+/**
+ * One spreadsheet with everything, one row per entry, so it can be sorted and
+ * filtered in Excel or Google Sheets: current medicines, readings (one row per
+ * measurement), purchases and the medicine change log.
+ */
+export function exportAllAsCSV(state: CareCompanionState) {
+  const today = getCatNowInfo().ymd;
+  const { bpTarget: bt, glucoseTargets: gt } = state;
+  const medicines: Row[] = state.inventory.map((item) => ({
+    Date: today,
+    Type: 'Medicine (current)',
+    Medicine: item.name,
+    Value: item.dose !== '—' ? item.dose : '',
+    Status: item.active ? 'Taking' : 'Not taking',
+    Details: [describeDoses(item), item.purposeLabel].filter(Boolean).join(' · '),
+    Quantity: `${formatQuantity(assessInventoryItem(item).effectiveStock)} ${item.unit} left`,
+  }));
 
-  const dateStamp = new Date().toISOString().slice(0, 10);
-  downloadTextFile(
-    `medpal-logger-vitals-${dateStamp}.csv`,
-    [headers.join(','), ...rows].join('\n'),
-    'text/csv;charset=utf-8'
-  );
-}
-
-export function exportFullReportCSV(state: CareCompanionState) {
-  const lines: string[] = [];
-  lines.push('SECTION,FIELD_1,FIELD_2,FIELD_3,FIELD_4,FIELD_5,FIELD_6');
-
-  for (const item of state.inventory) {
-    lines.push(
-      [
-        'INVENTORY',
-        escapeCsvCell(item.name),
-        escapeCsvCell(item.dose),
-        escapeCsvCell(item.category),
-        escapeCsvCell(item.current),
-        escapeCsvCell(item.unit),
-        escapeCsvCell(item.schedule),
-      ].join(',')
-    );
-  }
-
+  const dated: Row[] = [];
   for (const r of state.readings) {
-    lines.push(
-      [
-        'READING',
-        escapeCsvCell(r.timestamp),
-        escapeCsvCell(r.systolic !== undefined && r.diastolic !== undefined ? `${r.systolic}/${r.diastolic}` : ''),
-        escapeCsvCell(r.glucoseMmol),
-        escapeCsvCell(r.glucoseContext),
-        escapeCsvCell(r.weightKg),
-        escapeCsvCell(r.contextLabel),
-      ].join(',')
-    );
+    const base = { Date: r.timestamp.slice(0, 10), Time: r.timestamp.slice(11, 16) };
+    const note = [r.contextLabel, r.notes].filter(Boolean).join(': ');
+    if (r.systolic !== undefined && r.diastolic !== undefined) {
+      const e = evaluateBloodPressure(r.systolic, r.diastolic, bt.systolic, bt.diastolic);
+      dated.push({ ...base, Type: 'Blood pressure', Value: `${r.systolic}/${r.diastolic}`, Unit: 'mmHg', Status: e.meetsPersonalTarget ? 'In target' : e.tone === 'error' ? 'High' : 'A little high', Details: note });
+    }
+    if (r.glucoseMmol !== undefined) {
+      const ctx = r.glucoseContext ?? 'fasting';
+      const e = evaluateBloodGlucose(r.glucoseMmol, ctx, gt.fastingMax, gt.postMealMax);
+      dated.push({ ...base, Type: 'Blood sugar', Value: r.glucoseMmol.toFixed(1), Unit: 'mmol/L', Status: e.inTarget ? 'In target' : r.glucoseMmol < 4 ? 'Low' : 'High', Details: [ctx === 'fasting' ? 'Before breakfast' : 'After a meal', r.notes].filter(Boolean).join(' · ') });
+    }
+    if (r.weightKg !== undefined) dated.push({ ...base, Type: 'Weight', Value: r.weightKg.toFixed(1), Unit: 'kg', Details: note });
   }
-
   for (const p of state.purchases) {
-    lines.push(
-      [
-        'PURCHASE',
-        escapeCsvCell(p.date),
-        escapeCsvCell(p.itemName),
-        escapeCsvCell(p.quantityAdded),
-        escapeCsvCell(p.unit),
-        escapeCsvCell(p.costZmw.toFixed(2)),
-        escapeCsvCell(p.source),
-      ].join(',')
-    );
+    dated.push({ Date: p.date, Type: 'Purchase', Medicine: p.itemName, Quantity: `+${formatQuantity(p.quantityAdded)} ${p.unit}`, Cost: p.costZmw > 0 ? p.costZmw.toFixed(2) : '', Details: p.source || '' });
   }
-
-  const dateStamp = new Date().toISOString().slice(0, 10);
-  downloadTextFile(
-    `medpal-logger-clinical-export-${dateStamp}.csv`,
-    lines.join('\n'),
-    'text/csv;charset=utf-8'
-  );
-}
-
-function parseCsvLine(line: string): string[] {
-  const result: string[] = [];
-  let current = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === ',' && !inQuotes) {
-      result.push(current.trim());
-      current = '';
-    } else {
-      current += ch;
-    }
+  for (const c of state.medChanges ?? []) {
+    dated.push({ Date: c.changedAt.slice(0, 10), Time: c.changedAt.slice(11, 16), Type: 'Medicine change', Medicine: c.itemName, Details: c.details.join('; '), By: c.changedBy });
   }
-  result.push(current.trim());
-  return result;
-}
+  dated.sort((a, b) => `${b.Date}${b.Time ?? ''}`.localeCompare(`${a.Date}${a.Time ?? ''}`));
 
-export function parseImportedFile(
-  filename: string,
-  content: string
-):
-  | { type: 'full-state'; state: CareCompanionState }
-  | { type: 'readings-csv'; readings: HealthReading[] } {
-  const trimmed = content.trim();
-  if (filename.toLowerCase().endsWith('.json') || trimmed.startsWith('{')) {
-    const parsed = JSON.parse(trimmed) as Partial<CareCompanionState>;
-    if (!Array.isArray(parsed.inventory) || !Array.isArray(parsed.readings) || !Array.isArray(parsed.purchases)) {
-      throw new Error('The MedPal Logger backup is missing inventory, readings, or purchases.');
-    }
-    return {
-      type: 'full-state',
-      state: parsed as CareCompanionState,
-    };
-  }
-
-  // Parse CSV vitals export
-  const lines = trimmed.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  if (lines.length < 2) {
-    throw new Error('CSV file must include a header row and at least one reading row.');
-  }
-
-  const header = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
-  const readings: HealthReading[] = [];
-
-  for (let i = 1; i < lines.length; i++) {
-    const cols = parseCsvLine(lines[i]);
-    const getCol = (name: string) => {
-      const idx = header.indexOf(name.toLowerCase());
-      return idx >= 0 ? cols[idx] : '';
-    };
-
-    const timestamp = getCol('timestamp');
-    if (!timestamp) continue;
-
-    const sysRaw = getCol('systolic_mmhg');
-    const diaRaw = getCol('diastolic_mmhg');
-    const glucRaw = getCol('glucose_mmol_l');
-    const ctxRaw = getCol('glucose_context');
-    const wtRaw = getCol('weight_kg');
-    const labelRaw = getCol('context_label');
-    const notesRaw = getCol('notes');
-
-    readings.push({
-      id: `imp-${Date.now()}-${i}`,
-      timestamp,
-      systolic: sysRaw ? Number(sysRaw) : undefined,
-      diastolic: diaRaw ? Number(diaRaw) : undefined,
-      glucoseMmol: glucRaw ? Number(glucRaw) : undefined,
-      glucoseContext: ctxRaw === 'post-meal' ? 'post-meal' : ctxRaw === 'fasting' ? 'fasting' : undefined,
-      weightKg: wtRaw ? Number(wtRaw) : undefined,
-      contextLabel: labelRaw || 'Imported reading',
-      notes: notesRaw || undefined,
-    });
-  }
-
-  if (readings.length === 0) {
-    throw new Error('No valid readings found in CSV file.');
-  }
-
-  return { type: 'readings-csv', readings };
+  const lines = [COLUMNS.join(','), ...[...medicines, ...dated].map((row) => COLUMNS.map((c) => cell(row[c])).join(','))];
+  // BOM so Excel reads ½ and other characters correctly.
+  downloadTextFile(`medpal-all-data-${today}.csv`, '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
 }

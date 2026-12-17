@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, HeartPulse, History, MessageCircle, Settings as SettingsIcon, SquarePen } from 'lucide-react';
 import { useConfirm } from './components/ConfirmSheet';
+import { summarisePeriod } from './utils/reports';
 import { getCurrencySymbol, setCurrencySymbol } from './utils/currency';
 import { Toaster, toast } from 'sonner';
 import { AdminConsoleView } from './components/AdminConsoleView';
@@ -13,6 +14,7 @@ import { useCareData } from './hooks/useCareData';
 import { useOnlineStatus } from './hooks/usePWAInstall';
 import { POCKETBASE_URL } from './lib/pocketbase';
 import { formatReadableDateTime } from './utils/clinical';
+import type { HealthReading } from './types/health';
 
 type ScreenView = 'chat' | 'stats' | 'history' | 'settings' | 'admin';
 
@@ -49,7 +51,7 @@ export default function App() {
     state, realState, demoDataEnabled, setDemoDataEnabled, canLog, viewerEditUntil, setViewerEditUntil, theme, setTheme, isAuthenticated, userRole, userDisplayName, greetingName, isSyncing, lastSyncedAt, syncError,
     collectionsMissing, pendingSyncCount, activeChat, setActiveChat, chatArchives, archiveAndClearChat, deleteChatArchive,
     login, logout, setPreferredName, setHealthTargets, syncFromPocketBase, flushSyncQueue, addHealthReading, deleteReading,
-    logPurchase, updateStockCount, updateMedicationSchedule, addMedication, replaceFullState, mergeImportedReadings,
+    logPurchase, updateStockCount, updateMedicationSchedule, addMedication,
   } = useCareData();
 
   const isDemo = !POCKETBASE_URL && demoOpen;
@@ -115,17 +117,22 @@ export default function App() {
   };
 
   const share = async () => {
-    // Real data only: sample data is never shared.
-    const latest = [...realState.readings].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
-    const bp = latest.find((r) => r.systolic !== undefined && r.diastolic !== undefined);
-    const sugar = latest.find((r) => r.glucoseMmol !== undefined);
-    const weight = latest.find((r) => r.weightKg !== undefined);
+    // Last 7 days, real data only (sample data is never shared).
+    const sum = summarisePeriod(realState, 7);
+    const latestOf = (pick: (r: HealthReading) => boolean) =>
+      [...realState.readings].sort((x, y) => y.timestamp.localeCompare(x.timestamp)).find(pick);
+    const lastBp = latestOf((r) => r.systolic !== undefined && r.diastolic !== undefined);
+    const lastSugar = latestOf((r) => r.glucoseMmol !== undefined);
     const text = [
-      'MedPal Logger — Summary',
-      bp && `BP: ${bp.systolic}/${bp.diastolic} mmHg · ${formatReadableDateTime(bp.timestamp)}`,
-      sugar && `Blood sugar: ${sugar.glucoseMmol?.toFixed(1)} mmol/L · ${formatReadableDateTime(sugar.timestamp)}`,
-      weight && `Weight: ${weight.weightKg?.toFixed(1)} kg · ${formatReadableDateTime(weight.timestamp)}`,
-      !bp && !sugar && !weight && 'No readings yet.',
+      'MedPal summary: last 7 days',
+      sum.bp && `Blood pressure: average ${sum.bp.avgSys}/${sum.bp.avgDia} mmHg (${sum.bp.count} readings, ${sum.bp.inTarget} in target). Latest ${lastBp!.systolic}/${lastBp!.diastolic}, ${formatReadableDateTime(lastBp!.timestamp)}`,
+      sum.sugar &&
+        `Blood sugar: ${[
+          sum.sugar.fastingAvg !== null && `before breakfast avg ${sum.sugar.fastingAvg.toFixed(1)}`,
+          sum.sugar.postMealAvg !== null && `after meals avg ${sum.sugar.postMealAvg.toFixed(1)}`,
+        ].filter(Boolean).join(', ')} mmol/L (${sum.sugar.count} readings, ${sum.sugar.inTarget} in target). Latest ${lastSugar!.glucoseMmol!.toFixed(1)}, ${formatReadableDateTime(lastSugar!.timestamp)}`,
+      sum.weight && `Weight: ${sum.weight.latest.toFixed(1)} kg${sum.weight.change !== null && Math.abs(sum.weight.change) >= 0.1 ? ` (${sum.weight.change > 0 ? '+' : ''}${sum.weight.change.toFixed(1)} kg this week)` : ''}`,
+      !sum.bp && !sum.sugar && !sum.weight && 'No readings in the last 7 days.',
     ].filter(Boolean).join('\n');
     try {
       if (navigator.share) await navigator.share({ title: 'MedPal Logger Summary', text });
@@ -262,7 +269,7 @@ export default function App() {
             onUpdateStock={updateStockCount} onUpdateMedicationSchedule={updateMedicationSchedule}
             onAddMedication={addMedication} onDeleteReading={deleteReading}
             onSyncNow={async () => { await flushSyncQueue(true); await syncFromPocketBase(true); }}
-            onReplaceFullState={replaceFullState} onMergeReadings={mergeImportedReadings} chartTargets={chartTargets}
+            chartTargets={chartTargets}
             onSetHealthTargets={setHealthTargets}
           />
         )}

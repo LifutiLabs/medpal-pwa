@@ -231,6 +231,13 @@
   .doctor-report h1 { font-size: 20pt; font-weight: 700; }
   .doctor-report h2 { margin-top: 12pt; font-size: 14pt; font-weight: 700; break-after: avoid; }
   .doctor-report section { padding: 5pt 0; border-bottom: 1px solid #ccc; }
+  .doctor-report table { width: 100%; border-collapse: collapse; margin-top: 4pt; }
+  .doctor-report th, .doctor-report td { border-bottom: 1px solid #ccc; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+  .doctor-report th { font-weight: 700; background: #f2f2f2; }
+  .doctor-report table.compact { font-size: 9.5pt; }
+  .doctor-report tr { break-inside: avoid; }
+  .doctor-report ul { margin: 4pt 0 0 14pt; list-style: disc; }
+  .doctor-report .muted { color: #444; font-size: 9.5pt; }
   aside,
   nav,
   .no-print {
