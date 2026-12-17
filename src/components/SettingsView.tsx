@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, LogOut, RefreshCw, RotateCcw, ShieldAlert, SlidersHorizontal } from 'lucide-react';
 import { useConfirm } from './ConfirmSheet';
-import { forceRefreshApp } from '../utils/appRefresh';
+import { APP_VERSION, forceRefreshApp } from '../utils/appRefresh';
 import type { AppThemeId } from '../types/health';
 import { PWAInstallButton } from './PWAControls';
 
@@ -194,7 +194,7 @@ export function SettingsView({
         {confirmSheet}
         <h2 id="refresh-title" className="font-headline text-xl font-bold text-on-surface">App not working right?</h2>
         <p className="text-base text-on-surface-variant">
-          If the app looks old, stays blank or keeps reloading, refresh it. This loads the newest version. Your entries stay safe, including any still waiting to sync.
+          If the app looks old or isn’t behaving, refresh it. This loads the newest version. Your entries stay safe, including any still waiting to sync.
         </p>
         <button
           type="button"
@@ -213,7 +213,7 @@ export function SettingsView({
           <RotateCcw className="size-5" aria-hidden="true" /> Refresh the app
         </button>
         <p className="text-sm text-on-surface-variant">
-          Can’t reach this screen? Open the app’s web address with <span className="font-mono">?refresh</span> on the end.
+          MedPal also updates itself when it’s opened. App version <span className="font-mono">{APP_VERSION}</span>.
         </p>
       </section>
 

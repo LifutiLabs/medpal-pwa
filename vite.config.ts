@@ -10,8 +10,21 @@ export default defineConfig(() => {
   const icon = fs.readFileSync(new URL('./public/medpal-icon.png', import.meta.url));
   // PNG stores the intrinsic width and height in its IHDR chunk.
   const iconSize = `${icon.readUInt32BE(16)}x${icon.readUInt32BE(20)}`;
+  // A unique id per build. Phones compare it with /version.json to update themselves.
+  const appVersion = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
   return {
+    define: {
+      __APP_VERSION__: JSON.stringify(appVersion),
+    },
     plugins: [dyadComponentTagger(),
+      {
+        // Publishes the build id at /version.json (never precached, always fetched fresh).
+        name: 'medpal-version-file',
+        apply: 'build',
+        generateBundle() {
+          this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: appVersion }) + '\n' });
+        },
+      },
       react(),
       tailwindcss(),
       VitePWA({
@@ -31,6 +44,9 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2}'],
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
         },
         devOptions: {
           // The Dyad preview already registers its own worker at the root scope.

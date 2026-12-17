@@ -84,9 +84,15 @@ SpO₂ is blood-oxygen saturation, measured with a fingertip pulse oximeter (it 
    `VITE_PB_URL=https://pb.example.com`
 3. **Build & Deploy:** Build with `pnpm build` and serve `dist` over HTTPS.
 
-## If the app gets stuck
+## Updates (no tech support needed)
 
-Settings → **Refresh the app** removes the offline copy and loads the newest version; entries on the device (including unsynced ones) are kept. If Settings can't be reached, open the app's address with `?refresh` on the end (e.g. `https://your-app.example.com/?refresh`). If the page reloads 4 or more times in 20 seconds, the app pauses its automatic updater for that tab so it stays usable.
+Installed apps update themselves:
+- Each build publishes `/version.json` with a build id. When MedPal is opened, brought back to the screen or reconnects, it compares that with its own build id. If a newer version is live it shows "Updating MedPal…", clears the offline copy and reloads.
+- It only does this at open/resume, never while someone is entering a reading, and it tries once per version so a broken deploy can't cause a reload loop. Entries on the device (including unsynced ones) are kept.
+- The service worker also checks for updates at the same moments, and the page pauses its automatic updater if it reloads 4+ times in 20 seconds.
+- Manual fallbacks: Settings → **Refresh the app** (shows the app version), or open the address with `?refresh` in a browser.
+
+**Deploying:** serve `version.json`, `index.html` and `sw.js` without long-lived caching (the defaults of most static hosts, including Coolify's, are fine). Hashed files in `assets/` can be cached forever.
 
 ## Local Development
 
