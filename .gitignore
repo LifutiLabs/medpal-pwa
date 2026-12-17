@@ -1,0 +1,14 @@
+node_modules/
+build/
+dist/
+dev-dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+.dyad/
+
+# Private health data never belongs in the repo
+medicines-import.json
+*.private.json

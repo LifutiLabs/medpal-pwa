@@ -1,0 +1,235 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: var(--theme-primary, #0F766E);
+  --color-on-primary: var(--theme-on-primary, #FFFFFF);
+  --color-primary-container: var(--theme-primary-container, #CCFBF1);
+  --color-on-primary-container: var(--theme-on-primary-container, #115E59);
+  --color-secondary: #475569;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #E2E8F0;
+  --color-on-secondary-container: #1E293B;
+  --color-background: var(--theme-background, #F8FAFC);
+  --color-on-background: var(--theme-on-background, #0F172A);
+  --color-surface: var(--theme-surface, #FFFFFF);
+  --color-surface-container-low: var(--theme-surface-low, #F8FAFC);
+  --color-surface-container: var(--theme-surface-container, #F1F5F9);
+  --color-surface-container-high: var(--theme-surface-high, #E2E8F0);
+  --color-on-surface: var(--theme-on-surface, #0F172A);
+  --color-on-surface-variant: var(--theme-on-surface-variant, #475569);
+  --color-outline: var(--theme-outline, #64748B);
+  --color-outline-variant: var(--theme-outline-variant, #E2E8F0);
+  --color-success: #065F46;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #DCFCE7;
+  --color-on-success-container: #166534;
+  --color-warning: #92400E;
+  --color-on-warning: #FFFFFF;
+  --color-warning-container: #FEF3C7;
+  --color-on-warning-container: #78350F;
+  --color-warning-border: #FCD34D;
+  /* Chat colours come from each theme's own palette (MedPal brand, not a third-party look). */
+  --color-chat-wallpaper: color-mix(in srgb, var(--color-primary) 7%, var(--color-background));
+  --color-bubble-out: var(--color-primary-container);
+  --color-on-bubble-out: var(--color-on-primary-container);
+  --color-bubble-in: var(--color-surface);
+  --color-on-bubble-in: var(--color-on-surface);
+  --color-bubble-meta: var(--color-on-surface-variant);
+  --color-error: #BA1A1A;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FEE2E2;
+  --color-on-error-container: #991B1B;
+
+  --font-display: "Albert Sans", sans-serif;
+  --font-headline: "Albert Sans", sans-serif;
+  --font-title: "Albert Sans", sans-serif;
+  --font-body: "Commissioner", sans-serif;
+  --font-label: "Commissioner", sans-serif;
+  --font-mono: "Spline Sans Mono", monospace;
+}
+
+:root[data-theme="teal"] {
+  --theme-primary: #0F766E;
+  --theme-on-primary: #FFFFFF;
+  --theme-primary-container: #CCFBF1;
+  --theme-on-primary-container: #115E59;
+  --theme-background: #F8FAFC;
+  --theme-on-background: #0F172A;
+  --theme-surface: #FFFFFF;
+  --theme-surface-low: #F8FAFC;
+  --theme-surface-container: #F1F5F9;
+  --theme-surface-high: #E2E8F0;
+  --theme-on-surface: #0F172A;
+  --theme-on-surface-variant: #475569;
+  --theme-outline: #64748B;
+  --theme-outline-variant: #E2E8F0;
+}
+
+:root[data-theme="blue"] {
+  --theme-primary: #1D4ED8;
+  --theme-on-primary: #FFFFFF;
+  --theme-primary-container: #DBEAFE;
+  --theme-on-primary-container: #1E3A8A;
+  --theme-background: #F8FAFC;
+  --theme-on-background: #0F172A;
+  --theme-surface: #FFFFFF;
+  --theme-surface-low: #F8FAFC;
+  --theme-surface-container: #EFF6FF;
+  --theme-surface-high: #DBEAFE;
+  --theme-on-surface: #0F172A;
+  --theme-on-surface-variant: #475569;
+  --theme-outline: #64748B;
+  --theme-outline-variant: #E2E8F0;
+}
+
+:root[data-theme="plum"] {
+  --theme-primary: #6D28D9;
+  --theme-on-primary: #FFFFFF;
+  --theme-primary-container: #EDE9FE;
+  --theme-on-primary-container: #4C1D95;
+  --theme-background: #FAF8FC;
+  --theme-on-background: #0F172A;
+  --theme-surface: #FFFFFF;
+  --theme-surface-low: #FAF8FC;
+  --theme-surface-container: #F3EFFA;
+  --theme-surface-high: #E9E2F5;
+  --theme-on-surface: #0F172A;
+  --theme-on-surface-variant: #475569;
+  --theme-outline: #64748B;
+  --theme-outline-variant: #E2E8F0;
+}
+
+:root[data-theme="dark"] {
+  --theme-primary: #14B8A6;
+  --theme-on-primary: #042F2E;
+  --theme-primary-container: #115E59;
+  --theme-on-primary-container: #CCFBF1;
+  --theme-background: #0F172A;
+  --theme-on-background: #F8FAFC;
+  --theme-surface: #1E293B;
+  --theme-surface-low: #172033;
+  --theme-surface-container: #263449;
+  --theme-surface-high: #334155;
+  --theme-on-surface: #F8FAFC;
+  --theme-on-surface-variant: #CBD5E1;
+  --theme-outline: #94A3B8;
+  --theme-outline-variant: #334155;
+}
+
+@layer base {
+  html {
+    font-size: 18px;
+  }
+
+  /* User-chosen text size (Settings → Text size). Rem-based classes scale with it. */
+  html[data-text-size="large"] {
+    font-size: 20px;
+  }
+
+  html[data-text-size="xlarge"] {
+    font-size: 22px;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-on-background);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  a:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .care-button,
+  .care-nav-button {
+    @apply inline-flex min-h-[56px] min-w-[56px] cursor-pointer items-center justify-center gap-2 rounded-xl border px-2.5 py-2 text-center font-label text-base leading-tight font-semibold transition-colors active:scale-[0.98];
+  }
+
+  .care-button {
+    @apply border-outline-variant bg-surface text-on-surface hover:bg-surface-container active:bg-surface-container-high;
+  }
+
+  .care-button[data-variant="solid"] {
+    @apply border-transparent bg-primary text-on-primary hover:bg-primary/90 active:bg-primary/85;
+  }
+
+  .care-nav-button {
+    @apply border-transparent text-on-surface-variant hover:bg-surface-container active:bg-surface-container-high;
+  }
+
+  .care-nav-button[aria-current="page"] {
+    @apply border-primary/25 bg-primary-container text-on-primary-container;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Speech-bubble tails on the first bubble of each group. */
+.chat-bubble { position: relative; }
+.chat-bubble[data-tail="in"]::before,
+.chat-bubble[data-tail="out"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 10px;
+  height: 14px;
+}
+.chat-bubble[data-tail="in"]::before {
+  left: -8px;
+  background: var(--color-bubble-in);
+  clip-path: polygon(100% 0, 0 0, 100% 100%);
+}
+.chat-bubble[data-tail="out"]::before {
+  right: -8px;
+  background: var(--color-bubble-out);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.clinical-charts .recharts-tooltip-wrapper { width: max-content; max-width: min(13rem, 62vw); white-space: normal; overflow-wrap: anywhere; }
+.doctor-report { display: none; }
+
+@media print {
+  @page { margin: 14mm; }
+  body:has(> .doctor-report) > :not(.doctor-report) { display: none !important; }
+  .doctor-report { display: block; color: #000; overflow-wrap: anywhere; font: 11pt/1.45 system-ui, sans-serif; }
+  .doctor-report h1 { font-size: 20pt; font-weight: 700; }
+  .doctor-report h2 { margin-top: 12pt; font-size: 14pt; font-weight: 700; break-after: avoid; }
+  .doctor-report section { padding: 5pt 0; border-bottom: 1px solid #ccc; }
+  aside,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    font-size: 14px !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .print-break-avoid {
+    break-inside: avoid;
+  }
+}

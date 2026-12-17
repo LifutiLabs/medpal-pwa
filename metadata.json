@@ -1,0 +1,6 @@
+{
+  "name": "MedPal Logger",
+  "description": "Daily vitals, medications, and caregiver reports in one place.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
