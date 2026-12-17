@@ -9,7 +9,9 @@ import {
   Scale,
   SquarePen,
   ShoppingBag,
-  X,
+  Moon,
+  Sun,
+  Sunrise,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { NewPurchaseInput, NewReadingInput } from '../hooks/useCareData';
@@ -26,10 +28,23 @@ import { formatCost, getCurrencySymbol } from '../utils/currency';
 import { isDemoId } from '../data/demoData';
 import { MedThumb } from './MedThumb';
 
+/** When the sugar was checked. Lunch and dinner both count as "after a meal" for targets. */
+type SugarMoment = 'breakfast' | 'lunch' | 'dinner';
+const SUGAR_MOMENTS: { id: SugarMoment; label: string; context: GlucoseContext; contextLabel: string; icon: typeof Sunrise }[] = [
+  { id: 'breakfast', label: 'Before breakfast', context: 'fasting', contextLabel: 'Morning before breakfast', icon: Sunrise },
+  { id: 'lunch', label: 'After lunch', context: 'post-meal', contextLabel: 'Midday after lunch', icon: Sun },
+  { id: 'dinner', label: 'After dinner', context: 'post-meal', contextLabel: 'Evening after dinner', icon: Moon },
+];
+/** The likely moment for the current time, so it can be offered first. */
+function suggestedMoment(hm: string): SugarMoment {
+  const h = Number(hm.slice(0, 2));
+  return h < 11 ? 'breakfast' : h < 17 ? 'lunch' : 'dinner';
+}
+
 type ActiveFlow =
   | { type: 'idle' }
   | { type: 'sugar-context' }
-  | { type: 'sugar-value'; context: GlucoseContext }
+  | { type: 'sugar-value'; context: GlucoseContext; moment: SugarMoment }
   | { type: 'bp-entry' }
   | { type: 'weight-entry' }
   | { type: 'med-select' }
@@ -58,8 +73,9 @@ const chip =
   'flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border border-primary/30 bg-surface px-3 py-2 text-center text-base font-semibold leading-tight text-primary shadow-xs transition-colors hover:bg-primary-container/40 focus-visible:outline-2 focus-visible:outline-primary active:scale-[0.98]';
 const chipSolid =
   'flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-3 py-2 text-center text-lg font-semibold text-on-primary shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.98]';
+// Cancel: a clearly tappable but quiet outlined button, the same everywhere.
 const cancelChip =
-  'flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-3 text-base font-semibold text-on-surface-variant hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary';
+  'flex min-h-[52px] w-full items-center justify-center rounded-2xl border border-outline-variant bg-surface px-4 text-base font-semibold text-on-surface-variant hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary active:scale-[0.98]';
 const fieldClass =
   'min-h-[60px] w-full min-w-0 rounded-2xl border-2 border-primary bg-surface px-4 text-center font-mono text-2xl text-on-surface tabular-nums focus:outline-none';
 const saveBtn =
@@ -290,16 +306,18 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
     setFlow({ type: 'sugar-context' });
   };
 
-  const chooseSugarContext = (context: GlucoseContext) => {
+  const chooseSugarMoment = (moment: SugarMoment) => {
+    const m = SUGAR_MOMENTS.find((x) => x.id === moment)!;
+    const context = m.context;
     const nowCat = getCatNowInfo(preferredName);
     setSugarInput('');
     setReadingTimeInput(nowCat.hm);
     setShowTime(false);
     appendMessages(
-      { sender: 'user', text: context === 'fasting' ? 'Before breakfast' : 'After dinner' },
+      { sender: 'user', text: m.label },
       { sender: 'assistant', text: 'Type the reading in mmol/L below.' }
     );
-    setFlow({ type: 'sugar-value', context });
+    setFlow({ type: 'sugar-value', context, moment });
   };
 
   const startWeight = () => {
@@ -333,7 +351,7 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
       timestamp,
       glucoseMmol: val,
       glucoseContext: flow.context,
-      contextLabel: flow.context === 'fasting' ? 'Morning before breakfast' : 'Evening after dinner',
+      contextLabel: SUGAR_MOMENTS.find((x) => x.id === flow.moment)!.contextLabel,
       deductSupplies: true,
     });
 
@@ -492,9 +510,9 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
       <button
         type="button"
         onClick={() => resetToIdle(true)}
-        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl px-3 text-base font-semibold text-on-surface-variant hover:bg-surface-container"
+        className="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-outline-variant bg-surface px-4 text-base font-semibold text-on-surface-variant hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary active:scale-[0.98]"
       >
-        <X size={18} aria-hidden="true" /> Cancel
+        Cancel
       </button>
     </div>
   );
@@ -592,11 +610,23 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
 
         {flow.type === 'sugar-context' && (
           <div className="flex flex-col gap-2">
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" className={chipSolid} onClick={() => chooseSugarContext('fasting')}>Before breakfast</button>
-              <button type="button" className={chipSolid} onClick={() => chooseSugarContext('post-meal')}>After dinner</button>
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="When did you check?">
+              {SUGAR_MOMENTS.map(({ id, label, icon: Icon }) => {
+                const likely = id === suggestedMoment(catClock.hm);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => chooseSugarMoment(id)}
+                    className={`${likely ? chipSolid : chip} min-h-[84px] flex-col gap-1 px-1.5 text-base leading-tight`}
+                  >
+                    <Icon size={24} className="shrink-0" aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
             </div>
-            <button type="button" className={cancelChip} onClick={() => resetToIdle(true)}><X size={18} aria-hidden="true" /> Cancel</button>
+            <button type="button" className={cancelChip} onClick={() => resetToIdle(true)}>Cancel</button>
           </div>
         )}
 
@@ -614,7 +644,7 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
                 </button>
               ))}
             </div>
-            <button type="button" className={cancelChip} onClick={() => resetToIdle(true)}><X size={18} aria-hidden="true" /> Cancel</button>
+            <button type="button" className={cancelChip} onClick={() => resetToIdle(true)}>Cancel</button>
           </div>
         )}
 
@@ -630,7 +660,7 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" className={chip} onClick={() => setFlow({ type: 'med-qty-custom', item: flow.item })}>Other number</button>
-              <button type="button" className={cancelChip} onClick={() => resetToIdle(true)}><X size={18} aria-hidden="true" /> Cancel</button>
+              <button type="button" className={cancelChip} onClick={() => resetToIdle(true)}>Cancel</button>
             </div>
           </div>
         )}
@@ -645,7 +675,6 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
               const [lo, hi] = isSugar ? [1, 40] : [25, 250];
               const unit = isSugar ? 'mmol/L' : 'kg';
               const ready = raw !== '' && Number.isFinite(val) && val >= lo && val <= hi;
-              const lastWeight = !isSugar ? readings.find((r) => r.weightKg !== undefined)?.weightKg : undefined;
               return (
                 <>
                   <div className="flex items-center gap-3 rounded-2xl border-2 border-primary bg-surface px-4">
@@ -660,19 +689,13 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
                       value={raw}
                       onChange={(e) => (isSugar ? setSugarInput(cleanDecimal(e.target.value, 1)) : setWeightInput(cleanDecimal(e.target.value, 1)))}
                       onKeyDown={submitOnEnter}
-                      placeholder={isSugar ? '6.0' : lastWeight ? lastWeight.toFixed(1) : '72.0'}
+                      placeholder={isSugar ? '6.0' : '72.0'}
                       className="min-h-[60px] w-full min-w-0 bg-transparent text-center font-mono text-3xl font-bold text-on-surface tabular-nums focus:outline-none"
                     />
                     <span className="shrink-0 text-lg font-semibold text-on-surface-variant" aria-hidden="true">{unit}</span>
                   </div>
                   {raw === '' ? (
-                    lastWeight ? (
-                      <button type="button" onClick={() => setWeightInput(lastWeight.toFixed(1))} className={chip}>
-                        Same as last time · {lastWeight.toFixed(1)} kg
-                      </button>
-                    ) : (
-                      <LiveHint tone="idle">{isSugar ? 'Type the number shown on your meter.' : 'Type the number shown on the scale.'}</LiveHint>
-                    )
+                    <LiveHint tone="idle">{isSugar ? 'Type the number shown on your meter.' : 'Type the number shown on the scale.'}</LiveHint>
                   ) : ready ? (
                     <LiveHint tone="ok">Ready to save: {val.toFixed(1)} {unit}</LiveHint>
                   ) : (

@@ -190,12 +190,16 @@ export function MyStatsView({ state, reportState, onShare, sampleDataOn }: { sta
 
       {section === 'readings' ? (
         <>
-          <section aria-label="Latest readings" className="grid gap-3 sm:grid-cols-3">
+          <section aria-labelledby="latest-title" className="flex flex-col gap-2">
+            <h2 id="latest-title" className="text-lg font-bold text-on-surface">
+              Latest results <span className="text-base font-normal text-on-surface-variant">· your most recent of each</span>
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-3">
             {cards.map(({ label, icon: Icon, value, unit, date, tone, status }) => (
               <article key={label} className="flex flex-col gap-1 rounded-2xl border border-outline-variant bg-surface p-4">
-                <h2 className="flex items-center gap-2 text-base font-semibold text-on-surface-variant">
-                  <Icon className="size-5 text-primary" aria-hidden="true" /> {label}
-                </h2>
+                <h3 className="flex items-center gap-2 text-base font-semibold text-on-surface-variant">
+                  <Icon className="size-5 text-primary" aria-hidden="true" /> Latest {label.toLowerCase()}
+                </h3>
                 {value ? (
                   <>
                     <p className="flex items-baseline gap-1.5">
@@ -212,6 +216,7 @@ export function MyStatsView({ state, reportState, onShare, sampleDataOn }: { sta
                 )}
               </article>
             ))}
+          </div>
           </section>
 
           <section aria-labelledby="trends-title" className="flex min-w-0 flex-col gap-3">
