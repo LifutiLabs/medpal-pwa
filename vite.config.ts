@@ -35,7 +35,9 @@ export default defineConfig(() => {
           name: 'MedPal Logger',
           short_name: 'MedPal',
           description: 'Daily vitals, medications, and caregiver reports in one place.',
-          theme_color: '#0F766E',
+          // Android colours its bottom navigation bar from this (fixed at install), so use the
+          // neutral colour of the app's own bottom bar; the top status bar follows the theme live.
+          theme_color: '#FFFFFF',
           background_color: '#F8FAFC',
           display: 'standalone',
           start_url: '/',

@@ -232,6 +232,11 @@ function changedFields(before: InventoryItem, after: InventoryItem): string[] {
 
 export function useCareData() {
   const [state, setState] = useState<CareCompanionState>(loadInitialState);
+  // Latest state, also updated immediately by our own changes (see applyChange).
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
   const [syncQueue, setSyncQueue] = useState<PendingSyncOperation[]>(loadSyncQueue);
   const [chatArchives, setChatArchives] = useState<ChatSessionArchive[]>(loadChatArchives);
   const [activeChat, setActiveChat] = useState<ChatMessage[]>(loadActiveChat);
@@ -630,6 +635,19 @@ export function useCareData() {
     }
   }, [state, syncFromPocketBase]);
 
+  /*
+   * Changes are computed from the latest known state FIRST, then applied with
+   * setState and queued for upload together. (Computing them inside a setState
+   * updater is unreliable: React may run the updater later, after the upload
+   * step has already looked for the result and found nothing.)
+   */
+  const applyChange = useCallback(<R,>(compute: (prev: CareCompanionState) => { next: CareCompanionState; result: R }): R => {
+    const { next, result } = compute(stateRef.current);
+    stateRef.current = next;
+    setState((prev) => (prev === next ? prev : compute(prev).next));
+    return result;
+  }, []);
+
   const addHealthReading = useCallback(
     (input: NewReadingInput) => {
       const newReading: HealthReading = {
@@ -643,99 +661,67 @@ export function useCareData() {
         weightKg: input.weightKg,
         notes: input.notes,
       };
+      const today = getTodayDateKey();
 
-      const updatedSupplyItems: InventoryItem[] = [];
-
-      setState((prev) => {
+      const updatedSupplyItems = applyChange((prev) => {
+        const supplies: InventoryItem[] = [];
         let nextInventory = prev.inventory;
         if (input.deductSupplies && input.glucoseMmol !== undefined) {
           nextInventory = prev.inventory.map((item) => {
-            if (isGlucoseSupply(item)) {
-              const nextCount = Math.max(0, item.current - 1);
-              const updated: InventoryItem = {
-                ...item,
-                current: nextCount,
-                baselineStock: nextCount,
-                baselineDate: getTodayDateKey(),
-              };
-              updatedSupplyItems.push(updated);
-              return updated;
-            }
-            return item;
+            if (!isGlucoseSupply(item)) return item;
+            const nextCount = Math.max(0, item.current - 1);
+            const updated: InventoryItem = { ...item, current: nextCount, baselineStock: nextCount, baselineDate: today };
+            supplies.push(updated);
+            return updated;
           });
         }
-
-        const nextReadings = [newReading, ...prev.readings].sort((a, b) =>
-          b.timestamp.localeCompare(a.timestamp)
-        );
-
-        return {
-          ...prev,
-          inventory: nextInventory,
-          readings: nextReadings,
-        };
+        const readings = prev.readings.some((r) => r.id === newReading.id)
+          ? prev.readings
+          : [newReading, ...prev.readings].sort((x, y) => y.timestamp.localeCompare(x.timestamp));
+        return { next: { ...prev, inventory: nextInventory, readings }, result: supplies };
       });
 
       enqueueSync({ type: 'create_reading', payload: newReading });
       for (const item of updatedSupplyItems) {
         enqueueSync({ type: 'upsert_medication', payload: item, fields: ['current', 'baselineStock', 'baselineDate'] });
       }
-
       return newReading;
     },
-    [enqueueSync]
+    [applyChange, enqueueSync]
   );
 
   const deleteReading = useCallback(
     (readingId: string) => {
-      let pbIdToDelete: string | undefined;
-      setState((prev) => {
-        const target = prev.readings.find((r) => r.id === readingId);
-        pbIdToDelete = target?.pbId;
-        return {
-          ...prev,
-          readings: prev.readings.filter((r) => r.id !== readingId),
-        };
-      });
-      enqueueSync({
-        type: 'delete_reading',
-        payload: { pbId: pbIdToDelete, recordKey: readingId },
-      });
+      const pbIdToDelete = applyChange((prev) => ({
+        next: { ...prev, readings: prev.readings.filter((r) => r.id !== readingId) },
+        result: prev.readings.find((r) => r.id === readingId)?.pbId,
+      }));
+      enqueueSync({ type: 'delete_reading', payload: { pbId: pbIdToDelete, recordKey: readingId } });
     },
-    [enqueueSync]
+    [applyChange, enqueueSync]
   );
 
   const logPurchase = useCallback(
     (input: NewPurchaseInput) => {
       const today = getTodayDateKey();
       const purchaseId = `p-${Date.now()}`;
-      let createdPurchase: PurchaseRecord | null = null;
-      let updatedItem: InventoryItem | null = null;
 
-      setState((prev) => {
+      const { createdPurchase, updatedItem } = applyChange((prev) => {
         const target = prev.inventory.find((i) => i.id === input.itemId);
-        if (!target || input.quantity <= 0) return prev;
+        if (!target || input.quantity <= 0) return { next: prev, result: { createdPurchase: null, updatedItem: null } };
 
         const purchaseDate = input.date || today;
         const currentEffective = getEffectiveRemainingStock(target);
-
         let consumedSincePurchase = 0;
         if (isGlucoseSupply(target)) {
-          consumedSincePurchase = prev.readings.filter(
-            (r) => r.glucoseMmol !== undefined && r.timestamp.slice(0, 10) >= purchaseDate
-          ).length;
+          consumedSincePurchase = prev.readings.filter((r) => r.glucoseMmol !== undefined && r.timestamp.slice(0, 10) >= purchaseDate).length;
         } else if (!target.isAsNeeded && target.dailyUsage > 0) {
-          const elapsedDays = daysBetweenDates(purchaseDate, today);
-          consumedSincePurchase = elapsedDays * target.dailyUsage;
+          consumedSincePurchase = daysBetweenDates(purchaseDate, today) * target.dailyUsage;
         }
-
-        const netAdded = Math.max(
-          0,
-          Math.round((input.quantity - consumedSincePurchase) * 10) / 10
-        );
+        const netAdded = Math.max(0, Math.round((input.quantity - consumedSincePurchase) * 10) / 10);
         const nextStock = Math.round((currentEffective + netAdded) * 10) / 10;
 
-        createdPurchase = {
+        const purchase: PurchaseRecord = {
           id: purchaseId,
           date: purchaseDate,
           itemId: target.id,
@@ -745,136 +731,86 @@ export function useCareData() {
           costZmw: input.costZmw,
           source: input.source,
         };
-
-        const nextInventory = prev.inventory.map((item) => {
-          if (item.id !== target.id) return item;
-          const nextItem: InventoryItem = {
-            ...item,
-            current: nextStock,
-            max: Math.max(item.max, nextStock),
-            baselineStock: nextStock,
-            baselineDate: today,
-            lastPurchaseDate: purchaseDate,
-            lastPurchaseQty: input.quantity,
-          };
-          updatedItem = nextItem;
-          return nextItem;
-        });
-
-        const nextPurchases = [createdPurchase, ...prev.purchases].sort((a, b) =>
-          b.date.localeCompare(a.date)
-        );
-
+        const item: InventoryItem = {
+          ...target,
+          current: nextStock,
+          max: Math.max(target.max, nextStock),
+          baselineStock: nextStock,
+          baselineDate: today,
+          lastPurchaseDate: purchaseDate,
+          lastPurchaseQty: input.quantity,
+        };
         return {
-          ...prev,
-          inventory: nextInventory,
-          purchases: nextPurchases,
+          next: {
+            ...prev,
+            inventory: prev.inventory.map((i) => (i.id === target.id ? item : i)),
+            purchases: prev.purchases.some((p) => p.id === purchaseId)
+              ? prev.purchases
+              : [purchase, ...prev.purchases].sort((x, y) => y.date.localeCompare(x.date)),
+          },
+          result: { createdPurchase: purchase as PurchaseRecord | null, updatedItem: item as InventoryItem | null },
         };
       });
 
-      if (createdPurchase) {
-        enqueueSync({ type: 'create_purchase', payload: createdPurchase });
-      }
-      if (updatedItem) {
-        enqueueSync({ type: 'upsert_medication', payload: updatedItem, fields: STOCK_FIELDS });
-      }
+      if (createdPurchase) enqueueSync({ type: 'create_purchase', payload: createdPurchase });
+      if (updatedItem) enqueueSync({ type: 'upsert_medication', payload: updatedItem, fields: STOCK_FIELDS });
     },
-    [enqueueSync]
+    [applyChange, enqueueSync]
   );
 
   const updateStockCount = useCallback(
     (itemId: string, newCount: number) => {
       const today = getTodayDateKey();
-      let updatedItem: InventoryItem | null = null;
-      let beforeItem: InventoryItem | null = null;
-
-      setState((prev) => ({
-        ...prev,
-        inventory: prev.inventory.map((item) => {
-          if (item.id !== itemId) return item;
-          beforeItem = item;
-          const cleanVal = Math.max(0, Math.round(newCount * 10) / 10);
-          const nextItem: InventoryItem = {
-            ...item,
-            current: cleanVal,
-            max: Math.max(item.max, cleanVal),
-            baselineStock: cleanVal,
-            baselineDate: today,
-          };
-          updatedItem = nextItem;
-          return nextItem;
-        }),
-      }));
-
-      if (updatedItem) {
-        enqueueSync({ type: 'upsert_medication', payload: updatedItem, fields: STOCK_FIELDS });
-        const before = beforeItem as InventoryItem | null;
-        const after = updatedItem as InventoryItem;
-        if (before) {
-          const was = Math.round(getEffectiveRemainingStock(before) * 10) / 10;
-          if (was !== after.current) logMedicationChange(after, [`Count corrected: ${was} → ${after.current} ${after.unit}`]);
-        }
-      }
+      const change = applyChange((prev) => {
+        const before = prev.inventory.find((i) => i.id === itemId);
+        if (!before) return { next: prev, result: null };
+        const cleanVal = Math.max(0, Math.round(newCount * 10) / 10);
+        const after: InventoryItem = { ...before, current: cleanVal, max: Math.max(before.max, cleanVal), baselineStock: cleanVal, baselineDate: today };
+        return { next: { ...prev, inventory: prev.inventory.map((i) => (i.id === itemId ? after : i)) }, result: { before, after } };
+      });
+      if (!change) return;
+      enqueueSync({ type: 'upsert_medication', payload: change.after, fields: STOCK_FIELDS });
+      const was = Math.round(getEffectiveRemainingStock(change.before) * 10) / 10;
+      if (was !== change.after.current) logMedicationChange(change.after, [`Count corrected: ${was} → ${change.after.current} ${change.after.unit}`]);
     },
-    [enqueueSync, logMedicationChange]
+    [applyChange, enqueueSync, logMedicationChange]
   );
 
   const updateMedicationSchedule = useCallback(
     (update: MedicationScheduleUpdate) => {
       const today = getTodayDateKey();
-      let updatedItem: InventoryItem | null = null;
-      let beforeItem: InventoryItem | null = null;
-
-      setState((prev) => ({
-        ...prev,
-        inventory: prev.inventory.map((item) => {
-          if (item.id !== update.itemId) return item;
-          beforeItem = item;
-          const currentEffective = getEffectiveRemainingStock(item);
-          const dailyUsage = update.isAsNeeded
-            ? 0
-            : Math.round(
-                (update.scheduleConfig.morning +
-                  update.scheduleConfig.noon +
-                  update.scheduleConfig.evening) *
-                  10
-              ) / 10;
-          const scheduleDesc =
-            update.scheduleText?.trim() ||
-            `${formatScheduleSummary(update.scheduleConfig, update.isAsNeeded)} • ${dailyUsage}/day`;
-
-          const nextItem: InventoryItem = {
-            ...item,
-            active: update.active,
-            name: update.name.trim() || item.name,
-            dose: update.dose.trim() || item.dose,
-            category: update.category,
-            isAsNeeded: update.isAsNeeded,
-            scheduleConfig: update.scheduleConfig,
-            dailyUsage,
-            schedule: scheduleDesc,
-            unit: update.unit?.trim() || item.unit,
-            purposeLabel: update.purposeLabel?.trim() || item.purposeLabel || update.category,
-            photo: update.photo === undefined ? item.photo : update.photo || undefined,
-            current: currentEffective,
-            baselineStock: currentEffective,
-            baselineDate: today,
-          };
-          updatedItem = nextItem;
-          return nextItem;
-        }),
-      }));
-
-      if (updatedItem) {
-        enqueueSync({
-          type: 'upsert_medication',
-          payload: updatedItem,
-          fields: beforeItem ? changedFields(beforeItem, updatedItem) : undefined,
-        });
-        if (beforeItem) logMedicationChange(updatedItem, describeMedicationChanges(beforeItem, updatedItem));
-      }
+      const change = applyChange((prev) => {
+        const before = prev.inventory.find((i) => i.id === update.itemId);
+        if (!before) return { next: prev, result: null };
+        const currentEffective = getEffectiveRemainingStock(before);
+        const dailyUsage = update.isAsNeeded
+          ? 0
+          : Math.round((update.scheduleConfig.morning + update.scheduleConfig.noon + update.scheduleConfig.evening) * 10) / 10;
+        const scheduleDesc = update.scheduleText?.trim() || `${formatScheduleSummary(update.scheduleConfig, update.isAsNeeded)} • ${dailyUsage}/day`;
+        const after: InventoryItem = {
+          ...before,
+          active: update.active,
+          name: update.name.trim() || before.name,
+          dose: update.dose.trim() || before.dose,
+          category: update.category,
+          isAsNeeded: update.isAsNeeded,
+          scheduleConfig: update.scheduleConfig,
+          dailyUsage,
+          schedule: scheduleDesc,
+          unit: update.unit?.trim() || before.unit,
+          purposeLabel: update.purposeLabel?.trim() || before.purposeLabel || update.category,
+          photo: update.photo === undefined ? before.photo : update.photo || undefined,
+          current: currentEffective,
+          baselineStock: currentEffective,
+          baselineDate: today,
+        };
+        return { next: { ...prev, inventory: prev.inventory.map((i) => (i.id === update.itemId ? after : i)) }, result: { before, after } };
+      });
+      if (!change) return;
+      enqueueSync({ type: 'upsert_medication', payload: change.after, fields: changedFields(change.before, change.after) });
+      logMedicationChange(change.after, describeMedicationChanges(change.before, change.after));
     },
-    [enqueueSync, logMedicationChange]
+    [applyChange, enqueueSync, logMedicationChange]
   );
 
   const addMedication = useCallback(
