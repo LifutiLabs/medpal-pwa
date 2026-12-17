@@ -201,17 +201,57 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
 
   const activeInventory = inventory.filter((item) => item.active);
 
+  const [typing, setTyping] = useState(0);
+  const pendingReply = useRef<{ timer: number; flush: () => void } | null>(null);
   const appendMessages = (...newMsgs: Omit<ChatMessage, 'id' | 'timestampCat'>[]) => {
-    const nowCat = getCatNowInfo(preferredName).displayTimeCat;
-    setActiveChat((prev) => [
-      ...prev,
-      ...newMsgs.map((m, i) => ({
+    const stamp = (list: Omit<ChatMessage, 'id' | 'timestampCat'>[]) => {
+      const nowCat = getCatNowInfo(preferredName).displayTimeCat;
+      return list.map((m, i) => ({
         ...m,
         id: `msg-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
         timestampCat: nowCat,
-      })),
-    ]);
+      }));
+    };
+    // A reply still "typing" is shown at once before anything new, so the order never changes.
+    if (pendingReply.current) {
+      window.clearTimeout(pendingReply.current.timer);
+      pendingReply.current.flush();
+    }
+    const firstReply = newMsgs.findIndex((m) => m.sender === 'assistant');
+    const now = firstReply === -1 ? newMsgs : newMsgs.slice(0, firstReply);
+    const later = firstReply === -1 ? [] : newMsgs.slice(firstReply);
+    if (now.length) setActiveChat((prev) => [...prev, ...stamp(now)]);
+    if (!later.length) return;
+    // A short "typing…" pause before MedPal answers, like a real conversation.
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion || now.length === 0) {
+      setActiveChat((prev) => [...prev, ...stamp(later)]);
+      return;
+    }
+    setTyping(1);
+    const flush = () => {
+      pendingReply.current = null;
+      setActiveChat((prev) => [...prev, ...stamp(later)]);
+      setTyping(0);
+    };
+    pendingReply.current = { timer: window.setTimeout(flush, 650), flush };
   };
+
+  // What has been logged today (Zambia time): shown as a gentle checklist, never judged.
+  const todayDone = (['bp', 'sugar', 'weight'] as const).map((kind) => {
+    const r = readings.find(
+      (x) =>
+        x.timestamp.slice(0, 10) === catClock.ymd &&
+        (kind === 'bp' ? x.systolic !== undefined : kind === 'sugar' ? x.glucoseMmol !== undefined : x.weightKg !== undefined)
+    );
+    return {
+      kind,
+      label: kind === 'bp' ? 'Pressure' : kind === 'sugar' ? 'Sugar' : 'Weight',
+      fullLabel: kind === 'bp' ? 'Blood pressure' : kind === 'sugar' ? 'Blood sugar' : 'Weight',
+      icon: kind === 'bp' ? HeartPulse : kind === 'sugar' ? Droplets : Scale,
+      time: r?.timestamp.slice(11, 16),
+    };
+  });
 
   const resetToIdle = (cancelled = false) => {
     if (cancelled) appendMessages({ sender: 'assistant', text: 'Okay, cancelled.' });
@@ -464,6 +504,22 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
   return (
     <div className="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col bg-chat-wallpaper">
       {/* Conversation */}
+      <div className="no-print grid shrink-0 grid-cols-3 gap-2 border-b border-outline-variant/60 bg-surface-container-low px-3 py-2 sm:px-8" role="list" aria-label="Logged today">
+        {todayDone.map(({ kind, label, fullLabel, icon: Icon, time }) => (
+          <span
+            key={kind}
+            role="listitem"
+            aria-label={time ? `${fullLabel}: logged today at ${time}` : `${fullLabel}: not yet today`}
+            className={`flex min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-sm ${
+              time ? 'bg-primary-container font-semibold text-on-primary-container' : 'border border-outline-variant text-on-surface-variant'
+            }`}
+          >
+            {time ? <CircleCheck size={16} className="shrink-0" aria-hidden="true" /> : <Icon size={16} className="shrink-0" aria-hidden="true" />}
+            <span className="truncate">{label}</span>
+            {time && <span className="hidden font-normal tabular-nums min-[400px]:inline">{time}</span>}
+          </span>
+        ))}
+      </div>
       <div
         ref={conversationRef}
         tabIndex={0}
@@ -489,7 +545,7 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
               <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} ${firstInGroup ? 'mt-3' : 'mt-1'}`}>
                 <div
                   data-tail={firstInGroup ? (isUser ? 'out' : 'in') : undefined}
-                  className={`chat-bubble max-w-[85%] rounded-xl px-3 pt-2 pb-1.5 text-lg leading-snug shadow-xs [overflow-wrap:anywhere] sm:max-w-[70%] ${
+                  className={`chat-bubble chat-enter max-w-[85%] rounded-xl px-3 pt-2 pb-1.5 text-lg leading-snug shadow-xs [overflow-wrap:anywhere] sm:max-w-[70%] ${
                     isUser
                       ? `bg-bubble-out text-on-bubble-out ${firstInGroup ? 'rounded-tr-none' : ''}`
                       : `bg-bubble-in text-on-bubble-in ${firstInGroup ? 'rounded-tl-none' : ''} ${msg.tone === 'warning' ? 'border-l-4 border-warning' : ''}`
@@ -505,6 +561,15 @@ export const ChatAssistantView: React.FC<ChatAssistantViewProps> = ({
             </React.Fragment>
           );
         })}
+        {typing > 0 && (
+          <div className="mt-3 flex justify-start" aria-hidden="true">
+            <div className="chat-bubble chat-enter flex items-center gap-1.5 rounded-xl rounded-tl-none bg-bubble-in px-4 py-3.5 shadow-xs" data-tail="in">
+              <span className="typing-dot" />
+              <span className="typing-dot [animation-delay:0.15s]" />
+              <span className="typing-dot [animation-delay:0.3s]" />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Docked reply area: quick replies for the current step, then the composer. */}

@@ -1065,6 +1065,28 @@ export function useCareData() {
     setActiveChat([]);
   }, []);
 
+  // A fresh chat every day: when the app is opened or comes back to the screen on a
+  // new day (Zambia time), yesterday's chat moves to Past chats. Not on a timer, so
+  // nobody is interrupted mid-entry at midnight.
+  const activeChatRef = useRef(activeChat);
+  activeChatRef.current = activeChat;
+  useEffect(() => {
+    const startDayIfNeeded = () => {
+      if (document.visibilityState !== 'visible') return;
+      const first = activeChatRef.current[0];
+      const millis = Number(first?.id.match(/\d{13}/)?.[0]);
+      if (!first || !Number.isFinite(millis)) return;
+      if (getCatNowInfo('', new Date(millis)).ymd < getCatNowInfo().ymd) archiveAndClearChat(activeChatRef.current);
+    };
+    startDayIfNeeded();
+    document.addEventListener('visibilitychange', startDayIfNeeded);
+    window.addEventListener('focus', startDayIfNeeded);
+    return () => {
+      document.removeEventListener('visibilitychange', startDayIfNeeded);
+      window.removeEventListener('focus', startDayIfNeeded);
+    };
+  }, [archiveAndClearChat]);
+
   const deleteChatArchive = useCallback((archiveId: string) => {
     setChatArchives((prev) => prev.filter((a) => a.id !== archiveId));
   }, []);
